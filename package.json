@@ -1,0 +1,32 @@
+{
+  "name": "naanime-nftgen",
+  "private": true,
+  "version": "1.0.0",
+  "description": "NaAnime \u00e2\u20ac\u201d anime-themed animated & static NFT generator for Flare, Songbird and Coston2",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "contracts"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch apps/server/src/index.js",
+    "start": "node apps/server/src/index.js",
+    "generate": "node packages/core/bin/generate.js",
+    "prepare-sets": "node scripts/prepare-sets.js",
+    "test": "node --test \"packages/core/test/*.test.js\" \"contracts/test/*.test.js\"",
+    "wallet:new": "node contracts/scripts/wallet.js new",
+    "wallet:status": "node contracts/scripts/wallet.js status",
+    "registry": "node scripts/registry.js",
+    "ship": "node contracts/scripts/ship.js",
+    "ship:all": "node contracts/scripts/ship.js --all",
+    "contracts:compile": "node contracts/scripts/compile.js",
+    "contracts:deploy": "node contracts/scripts/deploy.js",
+    "contracts:mint": "node contracts/scripts/mint.js",
+    "contracts:verify": "node contracts/scripts/verify.js",
+    "contracts:admin": "node contracts/scripts/admin.js"
+  }
+}

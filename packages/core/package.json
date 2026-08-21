@@ -1,0 +1,15 @@
+{
+  "name": "@naanime/core",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./env": "./src/util/env.js"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "gifenc": "^1.0.3",
+    "upng-js": "^2.1.0"
+  }
+}

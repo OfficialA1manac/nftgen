@@ -1,0 +1,3 @@
+# NaAnime Songbird Genesis airdrop
+# address,quantity
+0x78993B71051de91C2D2595BC3475F07748927dc0,2
