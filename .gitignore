@@ -5,7 +5,3 @@ output/
 data/
 *.log
 .gstack/
-contracts/deployments/*.ship.json
-
-# keep deployment records
-!contracts/deployments/*.json
