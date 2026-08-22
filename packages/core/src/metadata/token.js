@@ -149,6 +149,7 @@ export function buildTokenMetadata(token, cfg) {
     animated,
     ...(animated ? { motion: traits.motion?.id, frames: traits.motion?.frames, fps: traits.motion?.fps } : {}),
     quality: cfg.quality ?? 'standard',
+    imageSha256: cfg.imageSha256,   // verify what any host serves against this
     imageSize: cfg.imageSize,
     animationSize: animated ? cfg.animationSize : undefined,
     edition_of: cfg.count,   // collection size; 1-of-1 art within a globally unique DNA registry

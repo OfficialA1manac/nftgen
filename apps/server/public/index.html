@@ -244,6 +244,10 @@
         <label><input type="checkbox" value="songbird" checked> songbird</label>
         <label><input type="checkbox" value="flare" checked> flare</label>
       </div>
+      <label class="field">
+        <span class="label">Vault public URL <small>blank = VAULT_PUBLIC_URL from .env</small></span>
+        <input type="text" id="ship-public-url" spellcheck="false" placeholder="https://<you>.github.io/<repo>">
+      </label>
       <div class="checks">
         <label><input type="checkbox" id="ship-dry" checked> dry run (plan + estimates only)</label>
         <label><input type="checkbox" id="ship-freeze"> freeze mainnets too (irreversible)</label>
@@ -269,14 +273,15 @@
               <label class="field narrow">
                 <span class="label">Provider</span>
                 <select id="pin-provider">
-                  <option value="none">none (local CIDs)</option>
-                  <option value="pinata">Pinata</option>
-                  <option value="kubo">Kubo node</option>
+                  <option value="vault">Vault (free, built-in)</option>
+                  <option value="none">none (placeholders)</option>
+                  <option value="pinata">Pinata (IPFS)</option>
+                  <option value="kubo">Kubo node (IPFS)</option>
                 </select>
               </label>
               <label class="field grow">
-                <span class="label">Token / API URL <small>optional</small></span>
-                <input type="text" id="pin-token" placeholder="PINATA_JWT or http://127.0.0.1:5001">
+                <span class="label">Public URL / token <small>vault: https://you.github.io/repo · pinata: JWT · kubo: API URL</small></span>
+                <input type="text" id="pin-token" placeholder="VAULT_PUBLIC_URL from .env if blank">
               </label>
             </div>
             <button type="button" class="btn" id="do-pin">Pin</button>

@@ -176,6 +176,7 @@ export async function generateCollection(userConfig = {}, onProgress = () => {})
       extraAttributes: config.extraAttributes,
       generation: config.generation,
       quality: config.quality,
+      imageSha256: sha256(imageBuf),
       imageSize: config.imageSize,
       animationSize: config.animationSize,
       count: config.count,
@@ -302,9 +303,16 @@ export async function generateCollection(userConfig = {}, onProgress = () => {})
   };
 }
 
-const swapAny = (uri, newBase) => (typeof uri === 'string'
-  ? uri.replace(/^(ipfs:\/\/|https?:\/\/[^/]+\/ipfs\/)[^/]+\//, newBase)
-  : uri);
+/**
+ * Replace the asset base of a URI. Understands ipfs://<cid>/, gateway
+ * /ipfs/<cid>/, the placeholder, and - via `prevBase` - any previous absolute
+ * base recorded in the manifest (vault or https), so relinking is repeatable.
+ */
+export function swapAny(uri, newBase, prevBase = null) {
+  if (typeof uri !== 'string') return uri;
+  if (prevBase && uri.startsWith(prevBase)) return newBase + uri.slice(prevBase.length);
+  return uri.replace(/^(ipfs:\/\/|https?:\/\/[^/]+\/ipfs\/)[^/]+\//, newBase);
+}
 
 /**
  * Rewrite every metadata file to point at a real CID.
@@ -313,19 +321,23 @@ const swapAny = (uri, newBase) => (typeof uri === 'string'
  * @param {string} collectionDir  the directory generateCollection returned
  * @param {object} opts { imagesCid, gateway }
  */
-export async function relinkMetadata(collectionDir, { imagesCid, gateway = 'ipfs://' }) {
-  if (!imagesCid) throw new Error('imagesCid is required');
+export async function relinkMetadata(collectionDir, { imagesCid, gateway = 'ipfs://', base } = {}) {
   const metaDir = join(collectionDir, 'metadata');
   const names = (await readdir(metaDir)).filter((f) => f.endsWith('.json'));
-  const newBase = `${gateway}${imagesCid}/`;
+  // `base` is any absolute prefix (vault/https); otherwise ipfs://<cid>/.
+  let newBase = base ?? (imagesCid ? `${gateway}${imagesCid}/` : null);
+  if (!newBase) throw new Error('imagesCid or base is required');
+  if (!newBase.endsWith('/')) newBase += '/';
   let changed = 0;
+
+  const manifestPath = join(collectionDir, 'manifest.json');
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  const prevBase = manifest.uris?.imagesBase ?? null;
 
   for (const name of names) {
     const p = join(metaDir, name);
     const meta = JSON.parse(await readFile(p, 'utf8'));
-    const swap = (uri) => (typeof uri === 'string'
-      ? uri.replace(/^(ipfs:\/\/|https?:\/\/[^/]+\/ipfs\/)[^/]+\//, newBase)
-      : uri);
+    const swap = (uri) => swapAny(uri, newBase, prevBase);
 
     meta.image = swap(meta.image);
     if (meta.animation_url) meta.animation_url = swap(meta.animation_url);
@@ -340,28 +352,29 @@ export async function relinkMetadata(collectionDir, { imagesCid, gateway = 'ipfs
   const collectionPath = join(collectionDir, 'collection.json');
   try {
     const cm = JSON.parse(await readFile(collectionPath, 'utf8'));
-    if (cm.image) cm.image = swapAny(cm.image, newBase);
-    if (cm.banner_image_url) cm.banner_image_url = swapAny(cm.banner_image_url, newBase);
+    if (cm.image) cm.image = swapAny(cm.image, newBase, prevBase);
+    if (cm.banner_image_url) cm.banner_image_url = swapAny(cm.banner_image_url, newBase, prevBase);
     const text = JSON.stringify(cm, null, 2);
     await writeFile(collectionPath, text);
     await writeFile(join(metaDir, 'collection.json'), text);
   } catch { /* no collection.json - nothing to relink */ }
 
-  const manifestPath = join(collectionDir, 'manifest.json');
-  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-  manifest.uris.imagesCid = imagesCid;
+  manifest.uris.imagesCid = imagesCid ?? manifest.uris.imagesCid ?? null;
+  manifest.uris.imagesBase = newBase;
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
 
   return { changed, base: newBase };
 }
 
 /** Record the metadata CID and derived baseTokenURI in the manifest. */
-export async function recordMetadataCid(collectionDir, { metadataCid, gateway = 'ipfs://' }) {
+export async function recordMetadataCid(collectionDir, { metadataCid, gateway = 'ipfs://', base } = {}) {
   const manifestPath = join(collectionDir, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-  manifest.uris.metadataCid = metadataCid;
-  manifest.uris.baseTokenURI = `${gateway}${metadataCid}/`;
-  manifest.uris.contractURI = `${gateway}${metadataCid}/collection.json`;
+  let b = base ?? `${gateway}${metadataCid}/`;
+  if (!b.endsWith('/')) b += '/';
+  manifest.uris.metadataCid = metadataCid ?? manifest.uris.metadataCid ?? null;
+  manifest.uris.baseTokenURI = b;
+  manifest.uris.contractURI = `${b}collection.json`;
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
   return manifest.uris;
 }

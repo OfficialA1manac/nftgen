@@ -8,12 +8,13 @@ tokens anywhere share a DNA or an image hash.
 Zero build step. Node ≥ 22.5 (uses the built-in `node:sqlite`). Tested on Node 26.
 
 ```
-packages/core     art + traits + metadata + render + registry   (@naanime/core)
+packages/core     art + traits + metadata + render + registry + vault   (@naanime/core)
 contracts         NaAnime.sol + deploy / mint / verify / ship   (@naanime/chain)
 apps/server       localhost studio: REST + SSE API and the UI   (@naanime/server)
 scripts           prepare-sets.js, registry.js
 output/           generated collections (gitignored)
 data/naanime.db   the token ledger (gitignored)
+vault/            content-addressed asset store + static site export (gitignored)
 ```
 
 ## Quick start
@@ -58,14 +59,43 @@ npm run wallet:status       # balance vs. what the pipeline needs, per network
 The "recommended" amount is the live estimate × 1.5. Flare gas is ~650 gwei effective at the
 time of writing, so a full pipeline (deploy + URIs + 2 mints + freeze) is roughly **2–3 FLR/SGB/C2FLR** per network.
 
-### IPFS (free)
+### Hosting: the Vault (free, original, no account needed)
 
-Token URIs must resolve, so images + metadata are pinned to IPFS. Either:
+Token URIs must resolve, but nothing says they must resolve on IPFS or through a
+paid pinning service. The **Vault** is an original content-addressed store built
+into this repo:
 
-* **Pinata free tier** — create an account at https://app.pinata.cloud, *API Keys → New Key → JWT*, put it in `.env` as `PINATA_JWT=…`, or
-* **local Kubo node** — `KUBO_API=http://127.0.0.1:5001`.
+* every file is stored under its own SHA-256 (`objects/<sha256>.<ext>`);
+* a published folder is a **set** whose id is the SHA-256 of its sorted `path:hash`
+  list (`sets/<setId>/1.json`) — change one byte anywhere and the id changes;
+* `vault/site/` is a plain static export (plus `index.html` listings and `vault.json`);
+* each token's metadata carries `naanime.imageSha256`, and the collection's provenance
+  hash is on-chain — so anyone can re-hash what any URL serves and prove it is the original.
 
-No other paid service is involved. `pin.provider=none` leaves placeholder CIDs for manual pinning.
+Hosting the export is free: **GitHub Pages** (public repo + `git push`, no card, no
+subscription), or any other free static host, or your own machine via
+`npm run vault -- serve`. The studio also serves the vault at `/sets/...` for local testing.
+
+```bash
+npm run vault -- host output/naanime-flare-genesis   # store images + metadata, rewrite URIs (works for ANY collection)
+npm run vault -- list | verify | export
+npm run vault -- publish --remote https://github.com/<you>/<repo>.git    # pushes vault/site to gh-pages
+# then enable Pages on that branch and put in .env:
+#   VAULT_PUBLIC_URL=https://<you>.github.io/<repo>
+#   VAULT_GIT_REMOTE=https://github.com/<you>/<repo>.git
+npm run vault -- check <url> <sha256>                # prove a public URL serves the exact bytes
+```
+
+`ship` uses the vault by default. Before it spends any gas it pushes the site (if
+`VAULT_GIT_REMOTE` is set) and **fetches `tokenURI(1)` from the public URL and compares
+the hash** — it refuses to deploy while the host serves anything else, and refuses
+localhost URLs unless `--allow-local`.
+
+Any ERC-721/1155 collection can use it: `vault host <dir>` expects `images/` and
+`metadata/` (names configurable), rewrites `image`, `animation_url`, nested
+`properties.files[].uri`, gateway/ipfs links — whatever points at a file in the set.
+
+IPFS stays optional (`PINNER=pinata|kubo`, `PINATA_JWT` / `KUBO_API`), never required.
 
 ## Ship the Genesis sets
 
@@ -94,6 +124,7 @@ Regenerate the sets (drops their unminted ledger rows): `npm run prepare-sets --
 npm run generate -- --count 20 --cast "Itaru Kurogane,Madoka Rensei" --animated mixed --max-quality
 npm run wallet:new | wallet:status
 npm run registry -- stats | list | deployments | events | export --out ledger.csv | forget <slug>
+npm run vault -- add <dir> | host <collectionDir> | list | verify | check <url> <sha256> | export | publish | serve
 npm run contracts:compile
 npm run contracts:deploy -- coston2 [--dry-run]
 npm run contracts:verify -- coston2
@@ -123,7 +154,9 @@ See `.env.example`. `.env` is loaded by every entry point (shell variables win).
 |---|---|
 | `PRIVATE_KEY` | deployer key (created by `npm run wallet:new`) |
 | `ROYALTY_RECIPIENT` / `RECIPIENT` | default royalty + airdrop address |
-| `PINATA_JWT` or `KUBO_API` | IPFS pinning |
+| `VAULT_PUBLIC_URL`, `VAULT_GIT_REMOTE`, `VAULT_GIT_BRANCH` | where the vault is published (GitHub Pages etc.) |
+| `PINNER` | `vault` (default) / `pinata` / `kubo` / `none` |
+| `PINATA_JWT` or `KUBO_API` | optional IPFS pinning |
 | `NETWORK` | default network for CLIs (`coston2`) |
 | `PORT`, `HOST` | studio server (`4600`, `127.0.0.1`) |
 | `NAANIME_REGISTRY=off` | disable ledger writes from chain actions |

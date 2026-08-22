@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import {
   ROSTER, ELEMENTS, LAYERS, MOTION_LAYER, DEFAULTS,
   resolveCharacter, resolveCast, checkLicensed, rollCollection, renderSVG, rasterize,
-  renderAnimatedGif, scoreCollection, pin, PINNERS, relinkMetadata, recordMetadataCid, openRegistry,
+  renderAnimatedGif, scoreCollection, pin, PINNERS, relinkMetadata, recordMetadataCid, openRegistry, openVault,
 } from '@naanime/core';
 import {
   NETWORKS, TARGET_NETWORKS, getNetwork, deploy, verify, airdrop, airdropBatch,
@@ -333,12 +333,14 @@ export function mountApi(router) {
       gateway: body.gateway,
     };
 
+    opts.publicUrl = body.publicUrl || process.env.VAULT_PUBLIC_URL;
+
     const images = await pin(join(dir, 'images'), { ...opts, name: `${slug}-images` });
-    if (images.cid) await relinkMetadata(dir, { imagesCid: images.cid });
+    if (images.cid) await relinkMetadata(dir, { imagesCid: images.cid, base: images.provider === 'vault' ? images.uri : undefined });
 
     const metadata = await pin(join(dir, 'metadata'), { ...opts, name: `${slug}-metadata` });
     let uris = null;
-    if (metadata.cid) uris = await recordMetadataCid(dir, { metadataCid: metadata.cid });
+    if (metadata.cid) uris = await recordMetadataCid(dir, { metadataCid: metadata.cid, base: metadata.provider === 'vault' ? metadata.uri : undefined });
 
     json(res, { images, metadata, uris });
   });
@@ -370,6 +372,40 @@ export function mountApi(router) {
     } catch (err) {
       fail(res, 404, err.message);
     }
+  });
+
+  // -------------------------------------------------------------------- vault
+  // Free content-addressed gateway: /sets/<setId>/<path> and /objects/<sha256>.<ext>.
+  // Immutable by construction, so the cache header can be aggressive.
+
+  const immutable = { cache: 'public, max-age=31536000, immutable' };
+
+  router.get('/sets/:set/*', async (req, res, params) => {
+    const vault = await openVault();
+    const hit = await vault.readSetFile(params.set, params.rest ?? '');
+    if (!hit) return fail(res, 404, 'not in vault');
+    send(res, hit.buffer, hit.mime, immutable);
+  });
+
+  router.get('/objects/:hash', async (req, res, params) => {
+    const vault = await openVault();
+    const hit = await vault.readObject(params.hash);
+    if (!hit) return fail(res, 404, 'not in vault');
+    send(res, hit.buffer, hit.mime, immutable);
+  });
+
+  router.get('/api/vault', async (req, res) => {
+    const vault = await openVault();
+    json(res, { dir: vault.dir, publicUrl: vault.publicUrl || null, sets: vault.index.sets, objects: Object.keys(vault.index.objects).length });
+  });
+
+  router.post('/api/vault/export', async (req, res) => {
+    const vault = await openVault();
+    json(res, await vault.exportSite());
+  });
+
+  router.get('/api/vault/verify', async (req, res) => {
+    json(res, await (await openVault()).verify());
   });
 
   // ----------------------------------------------------------------- registry
@@ -511,6 +547,7 @@ export function mountApi(router) {
       networks, to: body.to, dryRun: Boolean(body.dryRun),
       freeze: body.freeze, quantity: body.quantity ? Number(body.quantity) : undefined,
       pinner: body.pinner || undefined, skipVerify: Boolean(body.skipVerify),
+      publicUrl: body.publicUrl || undefined, allowLocalUrls: Boolean(body.allowLocalUrls),
     };
     const job = createTaskJob('ship', config, async (onProgress) => {
       const results = [];
@@ -519,6 +556,7 @@ export function mountApi(router) {
         results.push(await ship({
           network, to: config.to, dryRun: config.dryRun, freeze, quantity: config.quantity,
           pinner: config.pinner, skipVerify: config.skipVerify, collectionDir: body.collectionDir,
+          publicUrl: config.publicUrl, allowLocalUrls: config.allowLocalUrls,
           onEvent: onProgress,
         }));
       }

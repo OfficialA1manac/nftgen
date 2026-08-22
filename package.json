@@ -27,6 +27,7 @@
     "contracts:deploy": "node contracts/scripts/deploy.js",
     "contracts:mint": "node contracts/scripts/mint.js",
     "contracts:verify": "node contracts/scripts/verify.js",
-    "contracts:admin": "node contracts/scripts/admin.js"
+    "contracts:admin": "node contracts/scripts/admin.js",
+    "vault": "node scripts/vault.js"
   }
 }

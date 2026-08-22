@@ -9,9 +9,10 @@
 // Every backend returns the same shape: { cid, uri, gatewayUrl, files }.
 
 import { readdir, readFile, stat } from 'node:fs/promises';
+import { openVault } from '../vault/index.js';
 import { join, relative, sep } from 'node:path';
 
-export const PINNERS = ['none', 'pinata', 'kubo'];
+export const PINNERS = ['vault', 'none', 'pinata', 'kubo'];
 
 /** Recursively list files under `dir` as { abs, rel } with POSIX-style rel. */
 async function listFiles(dir, root = dir) {
@@ -58,6 +59,24 @@ export async function pin(dir, opts = {}) {
           'Run the relink step with that CID so the metadata points at the real files.',
         ],
       };
+    case 'vault': {
+      // Free, original, content-addressed hosting - see ../vault/index.js.
+      const vault = await openVault(opts.vaultDir, opts.publicUrl ? { publicUrl: opts.publicUrl } : undefined);
+      const r = await vault.addDirectory(dir, { name: opts.name });
+      return {
+        cid: r.setId,
+        uri: r.url,
+        gatewayUrl: r.url,
+        provider: 'vault',
+        files: r.files,
+        totalBytes: r.totalBytes,
+        publicUrl: r.publicUrl,
+        instructions: r.publicUrl ? [] : [
+          'VAULT_PUBLIC_URL is not set, so URIs point at the local studio gateway.',
+          'Export + publish the vault (npm run vault -- publish) and set VAULT_PUBLIC_URL to the public address, then relink.',
+        ],
+      };
+    }
     case 'pinata':
       return pinPinata(dir, files, totalBytes, opts);
     case 'kubo':

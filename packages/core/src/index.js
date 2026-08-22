@@ -1,4 +1,4 @@
-export { generateCollection, relinkMetadata, recordMetadataCid, DEFAULTS, PLACEHOLDER_CID, slugifyName } from './generate.js';
+export { generateCollection, relinkMetadata, recordMetadataCid, swapAny, DEFAULTS, PLACEHOLDER_CID, slugifyName } from './generate.js';
 export { ROSTER, resolveCharacter, resolveCast, slugify } from './traits/characters.js';
 export { checkLicensed, licensedInCast, HOMAGE } from './traits/licensed.js';
 export { ELEMENTS, ELEMENT_IDS, elementAura } from './traits/elements.js';
@@ -14,3 +14,5 @@ export {
 } from './metadata/collection.js';
 export { pin, PINNERS } from './pin/index.js';
 export { Registry, openRegistry, DuplicateTokenError, DEFAULT_DB_PATH } from './registry/index.js';
+export { Vault, openVault, publishGit, verifyPublished, setIdOf, mimeOf, DEFAULT_VAULT_DIR } from './vault/index.js';
+export { relinkAnyMetadata } from './vault/relink.js';

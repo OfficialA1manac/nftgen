@@ -19,7 +19,8 @@ const NETWORKS = { coston2: 'Coston2', songbird: 'Songbird', flare: 'Flare' };
 
 const argv = process.argv.slice(2);
 const force = argv.includes('--force');
-const only = (argv[argv.indexOf('--networks') + 1] ?? '').split(',').filter(Boolean);
+const ni = argv.indexOf('--networks');
+const only = (ni === -1 ? '' : argv[ni + 1] ?? '').split(',').filter(Boolean);
 const targets = Object.keys(NETWORKS).filter((n) => !only.length || only.includes(n));
 
 const registry = openRegistry();

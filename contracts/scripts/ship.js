@@ -10,7 +10,10 @@
 //   --to 0x..              airdrop recipient (default: RECIPIENT / ROYALTY_RECIPIENT from .env)
 //   --quantity <n>         tokens to airdrop (default: whole collection)
 //   --freeze               freeze metadata after minting (irreversible)
-//   --pin pinata|kubo      override the pinning provider
+//   --pin vault|pinata|kubo  hosting provider (default vault: free, content-addressed, no account)
+//   --public-url <url>     vault public base (or VAULT_PUBLIC_URL), e.g. https://<you>.github.io/<repo>
+//   --vault-remote <git>   push vault/site there before deploying (or VAULT_GIT_REMOTE)
+//   --allow-local          let token URIs point at the local gateway (testing only)
 //   --skip-verify          do not submit source to the explorer
 //   --dry-run              plan and estimate only - nothing is pinned or sent
 //   --yes                  skip the mainnet confirmation prompt
@@ -34,7 +37,11 @@ function logger() {
         break;
       case 'skip': row('skipped', 'already done' + (e.cid ? ` (${e.cid})` : e.address ? ` (${e.address})` : '')); break;
       case 'not-requested': row('freeze', 'not requested (use --freeze)'); break;
-      case 'pinned': row('cid', `${e.cid}  (${e.files} files, ${(e.bytes / 1024).toFixed(0)} KB)`); break;
+      case 'pinned': row('set / cid', `${e.cid}  (${e.files} files, ${(e.bytes / 1024).toFixed(0)} KB)`); if (e.url) row('url', e.url); break;
+      case 'exported': row('site', e.dir); break;
+      case 'pushed': row('pushed', `${e.remote} (${e.branch})`); break;
+      case 'manual': row('publish', `${e.hint}: ${e.site}`); break;
+      case 'verified': row('host check', `OK - ${e.bytes} bytes match at ${e.url}`); break;
       case 'estimate': row('gas', `${e.gasLimit} @ ${(Number(e.gasPrice) / 1e9).toFixed(1)} gwei = ${e.costText}`); break;
       case 'sent': row('tx', e.url ?? e.hash); break;
       case 'mined': row('mined', `${e.label ?? e.method ?? ''} gas ${e.gasUsed}`); break;
@@ -72,6 +79,9 @@ run(async () => {
     to,
     quantity: flags.quantity ? Number(flags.quantity) : undefined,
     pinner: flags.pin,
+    publicUrl: flags['public-url'],
+    vaultRemote: flags['vault-remote'],
+    allowLocalUrls: bool(flags['allow-local']),
     skipVerify: bool(flags['skip-verify']),
     dryRun,
     collectionDir: flags.collection,

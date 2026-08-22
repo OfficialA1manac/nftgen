@@ -562,10 +562,12 @@ function wireChain() {
         provider,
         token: provider === 'pinata' ? token : undefined,
         apiUrl: provider === 'kubo' ? token : undefined,
+        publicUrl: provider === 'vault' ? token || undefined : undefined,
       },
     });
-    chainLog(`images  ${result.images.cid ?? '(local only)'}`, 'ok');
-    chainLog(`metadata ${result.metadata.cid ?? '(local only)'}`, 'ok');
+    chainLog(`images  ${result.images.uri ?? result.images.cid ?? '(local only)'}`, 'ok');
+    chainLog(`metadata ${result.metadata.uri ?? result.metadata.cid ?? '(local only)'}`, 'ok');
+    for (const i of result.images.instructions ?? []) chainLog(i, 'info');
     if (result.uris?.baseTokenURI) {
       $('#base-uri').value = result.uris.baseTokenURI;
       chainLog(`baseTokenURI ${result.uris.baseTokenURI}`, 'ok');
@@ -660,7 +662,7 @@ function wireShip() {
     log.innerHTML = '';
     const { id } = await api('/api/chain/ship', {
       method: 'POST',
-      body: { networks, to, dryRun, freeze: $('#ship-freeze').checked ? true : undefined },
+      body: { networks, to, dryRun, freeze: $('#ship-freeze').checked ? true : undefined, publicUrl: $('#ship-public-url').value.trim() || undefined },
     });
     await followShip(id);
     refreshFunding();
@@ -690,7 +692,10 @@ function followShip(id) {
         if (e.step && e.step !== step) { step = e.step; shipLog(`[${e.network}] ${e.step}`, 'step'); }
         if (e.phase === 'plan') for (const [k, v] of Object.entries(e.plan)) shipLog(`  ${k.padEnd(10)} ${Array.isArray(v) ? v.join(', ') || '-' : v}`);
         else if (e.phase === 'dry-run') shipLog(`  deploy estimate: ${e.estimate.error ? 'ERROR ' + e.estimate.error : e.estimate.gas + ' gas ~ ' + e.estimate.cost}`);
-        else if (e.phase === 'pinned') shipLog(`  cid ${e.cid} (${e.files} files)`, 'ok');
+        else if (e.phase === 'pinned') shipLog(`  set ${e.cid} (${e.files} files)${e.url ? ' -> ' + e.url : ''}`, 'ok');
+        else if (e.phase === 'verified') shipLog(`  host serves exact bytes: ${e.url}`, 'ok');
+        else if (e.phase === 'pushed') shipLog(`  pushed to ${e.remote}`, 'ok');
+        else if (e.phase === 'manual') shipLog(`  ${e.hint}`);
         else if (e.phase === 'sent') shipLog(`  tx ${e.url ?? e.hash}`);
         else if (e.phase === 'mined') shipLog(`  mined ${e.label ?? e.method ?? ''} gas ${e.gasUsed}`, 'ok');
         else if (e.phase === 'skip') shipLog('  already done, skipped');

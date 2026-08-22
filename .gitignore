@@ -5,3 +5,4 @@ output/
 data/
 *.log
 .gstack/
+vault/

@@ -11,7 +11,7 @@ import { ethers } from 'ethers';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, basename } from 'node:path';
-import { pin, relinkMetadata, recordMetadataCid, validateTokenMetadata } from '@naanime/core';
+import { pin, relinkMetadata, recordMetadataCid, validateTokenMetadata, openVault, publishGit, verifyPublished } from '@naanime/core';
 import { getNetwork, explorerAddressUrl, explorerTokenUrl } from './networks.js';
 import { getSigner, formatNative } from './wallet.js';
 import { deploy, findCollection, loadManifest, DEPLOYMENTS_DIR, connectDeployed } from './deploy.js';
@@ -21,7 +21,7 @@ import { airdrop } from './mint.js';
 import { fundingFor } from './funding.js';
 import { registry } from './ledger.js';
 
-export const STEPS = ['preflight', 'pin-images', 'pin-metadata', 'deploy', 'verify', 'uris', 'mint', 'freeze', 'check'];
+export const STEPS = ['preflight', 'pin-images', 'pin-metadata', 'publish', 'deploy', 'verify', 'uris', 'mint', 'freeze', 'check'];
 
 const GATEWAYS = ['https://ipfs.io/ipfs/', 'https://gateway.pinata.cloud/ipfs/', 'https://cloudflare-ipfs.com/ipfs/'];
 
@@ -37,8 +37,13 @@ async function saveShipState(state) {
   await writeFile(statePath(state.network), JSON.stringify(state, null, 2));
 }
 
-/** Fetch an ipfs:// URI through public gateways, returning parsed JSON. */
+/** Fetch a token URI (ipfs:// via public gateways, or https directly), returning parsed JSON. */
 export async function fetchIpfsJson(uri, { timeoutMs = 20_000 } = {}) {
+  if (/^https?:\/\//.test(uri)) {
+    const res = await fetch(uri, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) throw new Error(`${uri}: HTTP ${res.status}`);
+    return { json: await res.json(), gateway: new URL(uri).origin };
+  }
   const path = uri.replace(/^ipfs:\/\//, '');
   const errors = [];
   for (const gw of GATEWAYS) {
@@ -93,8 +98,10 @@ export async function ship(o = {}) {
   const done = (step) => Boolean(state.steps[step]?.ok);
   const mark = async (step, data) => { state.steps[step] = { ok: true, at: new Date().toISOString(), ...data }; await saveShipState(state); };
 
-  const pinner = o.pinner ?? (process.env.PINATA_JWT ? 'pinata' : process.env.KUBO_API ? 'kubo' : 'none');
-  const pinOpts = { provider: pinner, token: process.env.PINATA_JWT, apiUrl: process.env.KUBO_API };
+  // Default hosting is the free, original vault. IPFS providers stay optional.
+  const pinner = o.pinner ?? process.env.PINNER ?? 'vault';
+  const publicUrl = (o.publicUrl ?? process.env.VAULT_PUBLIC_URL ?? '').replace(/\/+$/, '');
+  const pinOpts = { provider: pinner, token: process.env.PINATA_JWT, apiUrl: process.env.KUBO_API, publicUrl };
 
   // ------------------------------------------------------------ preflight
   emit('preflight', 'start');
@@ -107,9 +114,12 @@ export async function ship(o = {}) {
   const signer = await getSigner(net.key);
   const funding = await fundingFor(net.key, { tokens: quantity, freeze: Boolean(o.freeze), address: signer.address });
 
-  const pinProblem = pinner === 'none' && !manifest.uris?.metadataCid
-    ? 'No pinning provider configured. Set PINATA_JWT (free tier: https://app.pinata.cloud) or KUBO_API in .env.'
-    : null;
+  let pinProblem = null;
+  if (pinner === 'vault' && !publicUrl && !o.allowLocalUrls) {
+    pinProblem = 'VAULT_PUBLIC_URL is not set, so token URIs would point at localhost. ' +
+      'Publish the vault (npm run vault -- publish --remote <git url>) and set VAULT_PUBLIC_URL=https://<you>.github.io/<repo> in .env.';
+  } else if (pinner === 'pinata' && !process.env.PINATA_JWT) pinProblem = 'PINATA_JWT is not set.';
+  else if (pinner === 'none' && !manifest.uris?.metadataCid) pinProblem = 'pinner=none but the collection has no metadata CID/base yet.';
 
   const plan = {
     network: net.key, collection: slug, tokens: total, airdrop: quantity, recipient: o.to,
@@ -147,15 +157,17 @@ export async function ship(o = {}) {
   if (!done('pin-images')) {
     emit('pin-images', 'start', { pinner });
     let imagesCid = manifest.uris?.imagesCid ?? null;
-    if (!imagesCid) {
+    let imagesBase = null;
+    if (!imagesCid || pinner === 'vault') {
       if (pinner === 'none') throw new Error('Cannot pin images: no provider.');
       const r = await pin(join(collectionDir, 'images'), { ...pinOpts, name: `${slug}-images` });
       imagesCid = r.cid;
-      emit('pin-images', 'pinned', { cid: imagesCid, files: r.files, bytes: r.totalBytes });
+      if (r.provider === 'vault') imagesBase = r.uri;
+      emit('pin-images', 'pinned', { cid: imagesCid, files: r.files, bytes: r.totalBytes, url: r.uri });
     }
-    await relinkMetadata(collectionDir, { imagesCid });
+    await relinkMetadata(collectionDir, { imagesCid, base: imagesBase ?? undefined });
     registry()?.setCollectionUris(slug, { imagesCid });
-    await mark('pin-images', { cid: imagesCid });
+    await mark('pin-images', { cid: imagesCid, base: imagesBase });
   } else emit('pin-images', 'skip', { cid: state.steps['pin-images'].cid });
 
   // ---------------------------------------------------------- pin metadata
@@ -166,14 +178,41 @@ export async function ship(o = {}) {
     if (pinner === 'none') throw new Error('Cannot pin metadata: no provider.');
     const r = await pin(join(collectionDir, 'metadata'), { ...pinOpts, name: `${slug}-metadata` });
     const metadataCid = r.cid;
-    emit('pin-metadata', 'pinned', { cid: metadataCid, files: r.files, bytes: r.totalBytes });
-    const uris = await recordMetadataCid(collectionDir, { metadataCid });
-    registry()?.setCollectionUris(slug, { metadataCid, baseTokenURI: uris.baseTokenURI ?? `ipfs://${metadataCid}/` });
-    await mark('pin-metadata', { cid: metadataCid, baseTokenURI: `ipfs://${metadataCid}/` });
+    emit('pin-metadata', 'pinned', { cid: metadataCid, files: r.files, bytes: r.totalBytes, url: r.uri });
+    const uris = await recordMetadataCid(collectionDir, { metadataCid, base: r.provider === 'vault' ? r.uri : undefined });
+    registry()?.setCollectionUris(slug, { metadataCid, baseTokenURI: uris.baseTokenURI });
+    if (r.provider === 'vault') {
+      // The on-chain URI is only as good as what the public host serves: export
+      // the static site now so a publish step can push exactly these bytes.
+      const vault = await openVault(undefined, { publicUrl });
+      const ex = await vault.exportSite();
+      emit('pin-metadata', 'exported', { dir: ex.dir, sets: ex.sets });
+    }
+    await mark('pin-metadata', { cid: metadataCid, baseTokenURI: uris.baseTokenURI, provider: r.provider });
   } else emit('pin-metadata', 'skip', { cid: state.steps['pin-metadata'].cid });
 
   const baseTokenURI = state.steps['pin-metadata'].baseTokenURI;
   const contractURI = `${baseTokenURI}collection.json`;
+
+  // --------------------------------------------------------------- publish
+  // Vault only: push the static site (if a git remote is configured) and
+  // prove the public URL serves the exact metadata bytes before spending gas.
+  if (state.steps['pin-metadata'].provider === 'vault' && !done('publish')) {
+    emit('publish', 'start', { baseTokenURI });
+    const vault = await openVault(undefined, { publicUrl });
+    let pushed = null;
+    if (process.env.VAULT_GIT_REMOTE || o.vaultRemote) {
+      pushed = await publishGit(vault, { remote: o.vaultRemote ?? process.env.VAULT_GIT_REMOTE });
+      emit('publish', 'pushed', pushed);
+    } else {
+      emit('publish', 'manual', { site: vault.siteDir, hint: 'no VAULT_GIT_REMOTE - upload vault/site to your static host yourself' });
+    }
+    if (!o.allowLocalUrls) {
+      const check = await verifyPublished(vault, state.steps['pin-metadata'].cid, '1.json');
+      emit('publish', 'verified', check);
+    }
+    await mark('publish', { pushed, baseTokenURI });
+  } else if (state.steps['pin-metadata'].provider === 'vault') emit('publish', 'skip', {});
 
   // ---------------------------------------------------------------- deploy
   if (!done('deploy')) {
