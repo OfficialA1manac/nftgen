@@ -22,7 +22,7 @@ vault/            content-addressed asset store + static site export (gitignored
 ```bash
 npm install
 npm run dev                 # studio at http://127.0.0.1:4600  (auto-reloads on edits)
-npm test                    # 25 tests, ~5s
+npm test                    # 29 tests, ~6s
 ```
 
 ## The studio UI
