@@ -572,3 +572,5 @@ input[type="checkbox"] { accent-color: var(--sakura); width: 15px; height: 15px;
 #funding-table .ok { color: #6fe3a1; }
 #funding-table .warn { color: #f5d58a; }
 textarea { width: 100%; background: var(--ink-800, rgba(255,255,255,0.04)); color: inherit; border: 1px solid var(--line, rgba(255,255,255,0.12)); border-radius: 8px; padding: 8px; font: inherit; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+
+.hosting-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }

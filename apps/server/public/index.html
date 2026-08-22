@@ -244,6 +244,10 @@
         <label><input type="checkbox" value="songbird" checked> songbird</label>
         <label><input type="checkbox" value="flare" checked> flare</label>
       </div>
+      <div class="hosting-row" id="hosting-row">
+        <span class="hint" id="hosting-status">checking hosting…</span>
+        <button type="button" class="btn small" id="do-hosting" hidden>Set up free hosting (GitHub Pages)</button>
+      </div>
       <label class="field">
         <span class="label">Vault public URL <small>blank = VAULT_PUBLIC_URL from .env</small></span>
         <input type="text" id="ship-public-url" spellcheck="false" placeholder="https://<you>.github.io/<repo>">

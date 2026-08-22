@@ -13,6 +13,7 @@
 //   npm run vault -- export                            write vault/site (static, host anywhere)
 //   npm run vault -- publish [--remote <git url>] [--branch gh-pages]
 //                                                      export + commit + push vault/site with plain git (GitHub Pages = free)
+//   npm run vault -- setup [--repo naanime-vault]      create a free GitHub Pages host with gh, push, enable Pages, write .env
 //   npm run vault -- serve [--port 4610]               standalone zero-dependency gateway for vault/site
 //
 // Public URL comes from --public-url or VAULT_PUBLIC_URL in .env, e.g.
@@ -23,7 +24,7 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, resolve, extname } from 'node:path';
-import { openVault, relinkAnyMetadata, mimeOf, Vault, publishGit } from '@naanime/core';
+import { openVault, relinkAnyMetadata, mimeOf, Vault, publishGit, setupGitHubPages, ghUser } from '@naanime/core';
 
 const argv = process.argv.slice(2);
 const cmd = argv.find((a) => !a.startsWith('--')) ?? 'list';
@@ -142,6 +143,16 @@ switch (cmd) {
     break;
   }
 
+  case 'setup': {
+    if (!ghUser()) throw new Error('gh is not logged in. Run once:  gh auth login   (free GitHub account), then re-run.');
+    const r = await setupGitHubPages(vault, { name: flag('repo', process.env.VAULT_GIT_REPO ?? 'naanime-vault'), onEvent: (e) => row(e.phase, e.url ?? e.publicUrl ?? e.remote ?? '') });
+    console.log(`
+  hosting ready: ${r.publicUrl}
+  .env updated (VAULT_PUBLIC_URL, VAULT_GIT_REMOTE, PINNER=vault)
+`);
+    break;
+  }
+
   case 'serve': {
     const port = Number(flag('port', 4610));
     const root = existsSync(vault.siteDir) ? vault.siteDir : vault.dir;
@@ -163,7 +174,7 @@ switch (cmd) {
   }
 
   default:
-    console.error(`unknown command "${cmd}" - add | host | list | verify | check | export | publish | serve`);
+    console.error(`unknown command "${cmd}" - add | host | list | verify | check | export | publish | setup | serve`);
     process.exit(1);
 }
 }

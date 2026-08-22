@@ -90,7 +90,7 @@ function wireTabs() {
     $$('.tab').forEach((t) => t.classList.toggle('is-active', t === tab));
     $$('.view').forEach((v) => v.classList.toggle('is-active', v.dataset.view === tab.dataset.view));
     if (tab.dataset.view === 'collections') refreshCollections();
-    if (tab.dataset.view === 'chain') { refreshWallet(); refreshChainStatus(); refreshFunding(); }
+    if (tab.dataset.view === 'chain') { refreshWallet(); refreshChainStatus(); refreshFunding(); refreshHosting(); }
     if (tab.dataset.view === 'ledger') refreshLedger();
   });
 }
@@ -636,7 +636,28 @@ function wireChain() {
   }));
 }
 
+async function refreshHosting() {
+  const el = $('#hosting-status');
+  const btn = $('#do-hosting');
+  try {
+    const h = await api('/api/vault/hosting');
+    if (h.publicUrl) { el.innerHTML = `hosting: <a href="${h.publicUrl}" target="_blank" rel="noopener">${h.publicUrl}</a>`; btn.hidden = true; return; }
+    if (h.gh) { el.textContent = `no public host yet — gh logged in as ${h.gh}; ship will create it, or click:`; btn.hidden = false; return; }
+    el.textContent = h.ghInstalled
+      ? 'no public host yet — run "gh auth login" once in a terminal (free GitHub account), then Ship creates it automatically'
+      : 'no public host yet — install GitHub CLI (cli.github.com), run "gh auth login", then Ship creates it automatically';
+    btn.hidden = true;
+  } catch (err) { el.textContent = err.message; }
+}
+
 function wireShip() {
+  $('#do-hosting').addEventListener('click', () => guard('#do-hosting', async () => {
+    const r = await api('/api/vault/setup', { method: 'POST', body: {} });
+    shipLog(`hosting ready: ${r.publicUrl} (${r.url})`, 'ok');
+    toast(`Free hosting live at ${r.publicUrl}`, 'ok');
+    refreshHosting();
+  }));
+
   $('#freeze-confirm').addEventListener('change', (e) => { $('#do-freeze').disabled = !e.target.checked; });
   $('#do-freeze').addEventListener('click', () => guard('#do-freeze', async () => {
     chainLog(`freezing metadata on ${state.network}…`);
@@ -695,6 +716,8 @@ function followShip(id) {
         else if (e.phase === 'pinned') shipLog(`  set ${e.cid} (${e.files} files)${e.url ? ' -> ' + e.url : ''}`, 'ok');
         else if (e.phase === 'verified') shipLog(`  host serves exact bytes: ${e.url}`, 'ok');
         else if (e.phase === 'pushed') shipLog(`  pushed to ${e.remote}`, 'ok');
+        else if (e.phase === 'repo-created' || e.phase === 'repo-exists') shipLog(`  github repo ${e.url}`, 'ok');
+        else if (e.phase === 'pages') shipLog(`  public url ${e.publicUrl}`, 'ok');
         else if (e.phase === 'manual') shipLog(`  ${e.hint}`);
         else if (e.phase === 'sent') shipLog(`  tx ${e.url ?? e.hash}`);
         else if (e.phase === 'mined') shipLog(`  mined ${e.label ?? e.method ?? ''} gas ${e.gasUsed}`, 'ok');

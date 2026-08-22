@@ -12,6 +12,7 @@ import {
   ROSTER, ELEMENTS, LAYERS, MOTION_LAYER, DEFAULTS,
   resolveCharacter, resolveCast, checkLicensed, rollCollection, renderSVG, rasterize,
   renderAnimatedGif, scoreCollection, pin, PINNERS, relinkMetadata, recordMetadataCid, openRegistry, openVault,
+  setupGitHubPages, ghUser, ghAvailable,
 } from '@naanime/core';
 import {
   NETWORKS, TARGET_NETWORKS, getNetwork, deploy, verify, airdrop, airdropBatch,
@@ -397,6 +398,27 @@ export function mountApi(router) {
   router.get('/api/vault', async (req, res) => {
     const vault = await openVault();
     json(res, { dir: vault.dir, publicUrl: vault.publicUrl || null, sets: vault.index.sets, objects: Object.keys(vault.index.objects).length });
+  });
+
+  router.get('/api/vault/hosting', async (req, res) => {
+    const vault = await openVault();
+    json(res, {
+      publicUrl: process.env.VAULT_PUBLIC_URL || vault.publicUrl || null,
+      remote: process.env.VAULT_GIT_REMOTE || null,
+      gh: ghAvailable() ? ghUser() : null,
+      ghInstalled: ghAvailable(),
+    });
+  });
+
+  router.post('/api/vault/setup', async (req, res) => {
+    const body = await readJson(req);
+    try {
+      const vault = await openVault();
+      const r = await setupGitHubPages(vault, { name: body.repo || undefined });
+      json(res, r);
+    } catch (err) {
+      fail(res, 400, err.message);
+    }
   });
 
   router.post('/api/vault/export', async (req, res) => {

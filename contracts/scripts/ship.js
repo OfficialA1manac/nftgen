@@ -39,6 +39,9 @@ function logger() {
       case 'not-requested': row('freeze', 'not requested (use --freeze)'); break;
       case 'pinned': row('set / cid', `${e.cid}  (${e.files} files, ${(e.bytes / 1024).toFixed(0)} KB)`); if (e.url) row('url', e.url); break;
       case 'exported': row('site', e.dir); break;
+      case 'repo-created': row('github repo', `${e.url} (created)`); break;
+      case 'repo-exists': row('github repo', e.url); break;
+      case 'pages': row('public url', e.publicUrl); break;
       case 'pushed': row('pushed', `${e.remote} (${e.branch})`); break;
       case 'manual': row('publish', `${e.hint}: ${e.site}`); break;
       case 'verified': row('host check', `OK - ${e.bytes} bytes match at ${e.url}`); break;

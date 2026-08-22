@@ -11,7 +11,7 @@ import { ethers } from 'ethers';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, basename } from 'node:path';
-import { pin, relinkMetadata, recordMetadataCid, validateTokenMetadata, openVault, publishGit, verifyPublished } from '@naanime/core';
+import { pin, relinkMetadata, recordMetadataCid, validateTokenMetadata, openVault, publishGit, verifyPublished, setupGitHubPages, ghUser } from '@naanime/core';
 import { getNetwork, explorerAddressUrl, explorerTokenUrl } from './networks.js';
 import { getSigner, formatNative } from './wallet.js';
 import { deploy, findCollection, loadManifest, DEPLOYMENTS_DIR, connectDeployed } from './deploy.js';
@@ -21,7 +21,7 @@ import { airdrop } from './mint.js';
 import { fundingFor } from './funding.js';
 import { registry } from './ledger.js';
 
-export const STEPS = ['preflight', 'pin-images', 'pin-metadata', 'publish', 'deploy', 'verify', 'uris', 'mint', 'freeze', 'check'];
+export const STEPS = ['hosting', 'preflight', 'pin-images', 'pin-metadata', 'publish', 'deploy', 'verify', 'uris', 'mint', 'freeze', 'check'];
 
 const GATEWAYS = ['https://ipfs.io/ipfs/', 'https://gateway.pinata.cloud/ipfs/', 'https://cloudflare-ipfs.com/ipfs/'];
 
@@ -100,7 +100,16 @@ export async function ship(o = {}) {
 
   // Default hosting is the free, original vault. IPFS providers stay optional.
   const pinner = o.pinner ?? process.env.PINNER ?? 'vault';
-  const publicUrl = (o.publicUrl ?? process.env.VAULT_PUBLIC_URL ?? '').replace(/\/+$/, '');
+  let publicUrl = (o.publicUrl ?? process.env.VAULT_PUBLIC_URL ?? '').replace(/\/+$/, '');
+
+  // No public URL yet but a logged-in gh: create the free GitHub Pages host
+  // now so the URIs that go on-chain are the real ones. Skipped on dry runs.
+  if (pinner === 'vault' && !publicUrl && !o.allowLocalUrls && !o.dryRun && ghUser()) {
+    emit('hosting', 'start', { provider: 'github-pages' });
+    const vault = await openVault();
+    const setup = await setupGitHubPages(vault, { onEvent: (e) => emit('hosting', e.phase, e) });
+    publicUrl = setup.publicUrl;
+  }
   const pinOpts = { provider: pinner, token: process.env.PINATA_JWT, apiUrl: process.env.KUBO_API, publicUrl };
 
   // ------------------------------------------------------------ preflight
@@ -117,7 +126,8 @@ export async function ship(o = {}) {
   let pinProblem = null;
   if (pinner === 'vault' && !publicUrl && !o.allowLocalUrls) {
     pinProblem = 'VAULT_PUBLIC_URL is not set, so token URIs would point at localhost. ' +
-      'Publish the vault (npm run vault -- publish --remote <git url>) and set VAULT_PUBLIC_URL=https://<you>.github.io/<repo> in .env.';
+      'Run "gh auth login" once (free GitHub account) and ship will create + publish the hosting itself, ' +
+      'or set VAULT_PUBLIC_URL / VAULT_GIT_REMOTE in .env for another static host.';
   } else if (pinner === 'pinata' && !process.env.PINATA_JWT) pinProblem = 'PINATA_JWT is not set.';
   else if (pinner === 'none' && !manifest.uris?.metadataCid) pinProblem = 'pinner=none but the collection has no metadata CID/base yet.';
 
