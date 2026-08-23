@@ -6,7 +6,7 @@
   "steps": {
     "preflight": {
       "ok": true,
-      "at": "2026-08-23T20:03:30.681Z",
+      "at": "2026-08-23T21:06:59.931Z",
       "plan": {
         "network": "coston2",
         "collection": "naanime-coston2-genesis",
@@ -16,97 +16,92 @@
         "deployer": "0xadA2422f03D0AA158a38b8951d1d7E4CcA8043A2",
         "pinner": "vault",
         "freeze": true,
-        "balance": "8.4452 C2FLR",
+        "balance": "8.4151 C2FLR",
         "needed": "2.8046 C2FLR",
         "funded": true,
-        "resume": [
-          "preflight",
-          "pin-images",
-          "pin-metadata",
-          "publish",
-          "deploy",
-          "uris"
-        ]
+        "resume": []
       }
     },
     "pin-images": {
       "ok": true,
-      "at": "2026-08-23T20:01:04.696Z",
+      "at": "2026-08-23T21:07:00.375Z",
       "cid": "618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b",
-      "base": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b/"
+      "base": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault/sets/618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b/"
     },
     "pin-metadata": {
       "ok": true,
-      "at": "2026-08-23T20:01:04.833Z",
-      "cid": "59aeb87f62ccc720c4bd720629090c474b28ed0ab7843b60930ad9c9ee1eea63",
-      "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/59aeb87f62ccc720c4bd720629090c474b28ed0ab7843b60930ad9c9ee1eea63/",
+      "at": "2026-08-23T21:07:00.651Z",
+      "cid": "55526eeac0f243a85b453314786a500b4d6062d1cf5f3643b90d10b70f80b774",
+      "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault/sets/55526eeac0f243a85b453314786a500b4d6062d1cf5f3643b90d10b70f80b774/",
       "provider": "vault"
     },
     "publish": {
       "ok": true,
-      "at": "2026-08-23T20:01:10.956Z",
+      "at": "2026-08-23T21:07:16.243Z",
       "pushed": {
         "site": "C:\\Users\\Alman\\OneDrive\\Desktop\\nftgen\\vault\\site",
-        "remote": "https://github.com/OfficialA1manac/MagicWebb.git",
-        "branch": "naanime-vault",
+        "remote": "https://github.com/OfficialA1manac/nftgen.git",
+        "branch": "vault",
         "committed": true
       },
-      "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/59aeb87f62ccc720c4bd720629090c474b28ed0ab7843b60930ad9c9ee1eea63/"
+      "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault/sets/55526eeac0f243a85b453314786a500b4d6062d1cf5f3643b90d10b70f80b774/"
     },
     "deploy": {
       "ok": true,
-      "at": "2026-08-23T20:01:30.556Z",
-      "address": "0x7B2e588e0DC2E95a36B441062589BF10a6F205c3",
-      "txHash": "0x5fd93e9e9a81da51055555b4e3bc2f3c9149a24f0c691041fec3cf48aed8c798",
-      "explorer": "https://coston2-explorer.flare.network/address/0x7B2e588e0DC2E95a36B441062589BF10a6F205c3"
+      "at": "2026-08-23T21:07:20.474Z",
+      "address": "0x687DE6fAd9c5dca22bFAa3A9F31978ca2446c324",
+      "txHash": "0xfb40d9534ab18e46725b40cfc888dce5c8dad302c1a533735202ba001e2dccaf",
+      "explorer": "https://coston2-explorer.flare.network/address/0x687DE6fAd9c5dca22bFAa3A9F31978ca2446c324"
     },
     "verify": {
       "ok": true,
-      "at": "2026-08-23T20:03:37.483Z",
-      "status": "verified",
-      "url": "https://coston2-explorer.flare.network/address/0x7B2e588e0DC2E95a36B441062589BF10a6F205c3"
+      "at": "2026-08-23T21:07:21.442Z",
+      "status": "already-verified",
+      "url": "https://coston2-explorer.flare.network/address/0x687DE6fAd9c5dca22bFAa3A9F31978ca2446c324"
     },
     "uris": {
       "ok": true,
-      "at": "2026-08-23T20:02:08.838Z",
-      "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/59aeb87f62ccc720c4bd720629090c474b28ed0ab7843b60930ad9c9ee1eea63/",
-      "contractURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/59aeb87f62ccc720c4bd720629090c474b28ed0ab7843b60930ad9c9ee1eea63/collection.json",
+      "at": "2026-08-23T21:07:21.695Z",
+      "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault/sets/55526eeac0f243a85b453314786a500b4d6062d1cf5f3643b90d10b70f80b774/",
+      "contractURI": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault/sets/55526eeac0f243a85b453314786a500b4d6062d1cf5f3643b90d10b70f80b774/collection.json",
       "txs": {}
     },
     "mint": {
       "ok": true,
-      "at": "2026-08-23T20:03:37.780Z",
+      "at": "2026-08-23T21:07:29.265Z",
       "to": "0x78993B71051de91C2D2595BC3475F07748927dc0",
-      "minted": 0,
+      "minted": 2,
       "totalSupply": 2,
-      "txs": [],
+      "txs": [
+        "0x0537ff9dc036b75bae3b0ccfa981dfebc059acc8f1fb12f260a1cfddd94eaa9b"
+      ],
       "tokens": [
         {
           "id": 1,
-          "url": "https://coston2-explorer.flare.network/token/0x7B2e588e0DC2E95a36B441062589BF10a6F205c3/instance/1"
+          "url": "https://coston2-explorer.flare.network/token/0x687DE6fAd9c5dca22bFAa3A9F31978ca2446c324/instance/1"
         },
         {
           "id": 2,
-          "url": "https://coston2-explorer.flare.network/token/0x7B2e588e0DC2E95a36B441062589BF10a6F205c3/instance/2"
+          "url": "https://coston2-explorer.flare.network/token/0x687DE6fAd9c5dca22bFAa3A9F31978ca2446c324/instance/2"
         }
       ]
     },
     "freeze": {
       "ok": true,
-      "at": "2026-08-23T20:03:45.387Z",
-      "txHash": "0x51adc38ed2439d34957cb3aea42bcf97f04ead8a8841cb590996213204c78d75"
+      "at": "2026-08-23T21:07:35.631Z",
+      "txHash": "0xc3bbb46edcd184f5de7adb2ad815c072c48af9fa77f28e269946020063bb4b47"
     },
     "check": {
       "ok": true,
-      "at": "2026-08-23T20:03:45.676Z",
-      "tokenURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/59aeb87f62ccc720c4bd720629090c474b28ed0ab7843b60930ad9c9ee1eea63/1.json",
+      "at": "2026-08-23T21:07:35.897Z",
+      "tokenURI": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault/sets/55526eeac0f243a85b453314786a500b4d6062d1cf5f3643b90d10b70f80b774/1.json",
       "metadataValid": true,
       "gateway": "https://raw.githubusercontent.com",
       "errors": [],
       "name": "NaAnime Coston2 Genesis #1 - Itaru Kurogane",
-      "image": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b/1.gif"
+      "image": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault/sets/618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b/1.gif"
     }
   },
   "recipient": "0x78993B71051de91C2D2595BC3475F07748927dc0",
-  "updatedAt": "2026-08-23T20:03:45.677Z"
+  "updatedAt": "2026-08-23T21:07:35.897Z"
 }
