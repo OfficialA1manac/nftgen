@@ -1,0 +1,151 @@
+{
+  "name": "NaAnime Flare Genesis #2 - Madoka Rensei",
+  "description": "Madoka Rensei - Warlord of the Ember Court. Wanted a world without war badly enough to start one. Fights with a war-fan and a grudge. Seen at Void Rift in mech suit, where ember burns. Their Ember aura reads faint. Captured mid-motion: Idle Sway. Part of NaAnime, a generative anime collection native to the Flare networks.",
+  "image": "http://127.0.0.1:4600/sets/b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47/2.gif",
+  "external_url": "https://naanime.art/token/2",
+  "background_color": "321C15",
+  "attributes": [
+    {
+      "trait_type": "Character",
+      "value": "Madoka Rensei"
+    },
+    {
+      "trait_type": "Title",
+      "value": "Warlord of the Ember Court"
+    },
+    {
+      "trait_type": "Element",
+      "value": "Ember"
+    },
+    {
+      "trait_type": "Build",
+      "value": "Tall"
+    },
+    {
+      "trait_type": "Animated",
+      "value": "Yes"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Void Rift"
+    },
+    {
+      "trait_type": "Lighting",
+      "value": "Night Bloom"
+    },
+    {
+      "trait_type": "Outfit",
+      "value": "Mech Suit"
+    },
+    {
+      "trait_type": "Hair Style",
+      "value": "Wave Fall"
+    },
+    {
+      "trait_type": "Hair Finish",
+      "value": "Ashen"
+    },
+    {
+      "trait_type": "Eye Style",
+      "value": "Gentle"
+    },
+    {
+      "trait_type": "Eye Trait",
+      "value": "None"
+    },
+    {
+      "trait_type": "Expression",
+      "value": "Determined"
+    },
+    {
+      "trait_type": "Face Marking",
+      "value": "None"
+    },
+    {
+      "trait_type": "Headwear",
+      "value": "Ribbon"
+    },
+    {
+      "trait_type": "Eyewear",
+      "value": "None"
+    },
+    {
+      "trait_type": "Aura",
+      "value": "Faint"
+    },
+    {
+      "trait_type": "Companion",
+      "value": "Paper Crane"
+    },
+    {
+      "trait_type": "Frame",
+      "value": "None"
+    },
+    {
+      "trait_type": "Motion",
+      "value": "Idle Sway"
+    },
+    {
+      "trait_type": "Rarity Tier",
+      "value": "Common"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Rank",
+      "value": 2
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Score",
+      "value": 27
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Generation",
+      "value": 1
+    },
+    {
+      "trait_type": "Network",
+      "value": "Flare"
+    },
+    {
+      "trait_type": "Edition",
+      "value": "Genesis"
+    },
+    {
+      "trait_type": "Quality",
+      "value": "Max 2048/1024"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Edition Size",
+      "value": 2
+    }
+  ],
+  "animation_url": "http://127.0.0.1:4600/sets/b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47/2.gif",
+  "still_image": "http://127.0.0.1:4600/sets/b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47/still/2.png",
+  "naanime": {
+    "tokenId": 2,
+    "edition": 2,
+    "dna": "char=madoka-rensei|anim=1|aura=faint|background=void-rift|companion=paper-crane|expression=determined|eyeStyle=gentle|eyeTrait=none|eyewear=none|frame=none|hairFinish=ashen|hairStyle=wavy|headwear=ribbon|lighting=night|marking=none|motion=idle-sway|outfit=mech-suit",
+    "dnaHash": 230051024,
+    "characterId": "madoka-rensei",
+    "characterSource": "roster",
+    "element": "ember",
+    "animated": true,
+    "motion": "idle-sway",
+    "frames": 24,
+    "fps": 12,
+    "quality": "max",
+    "imageSha256": "780af2fc0e93cf0f3636d5d595be1a3423eb710f1e4f5644971f4c07a0b2f339",
+    "imageSize": 2048,
+    "animationSize": 1024,
+    "edition_of": 2,
+    "generator": "naanime-nftgen@1.0.0"
+  },
+  "collection": "NaAnime Flare Genesis",
+  "network": "flare",
+  "edition": "Genesis",
+  "series": "NaAnime Genesis 2026",
+  "license": "CC BY-NC 4.0 - original NaAnime characters, not affiliated with any franchise"
+}

@@ -1,0 +1,150 @@
+{
+  "name": "NaAnime Coston2 Genesis #1 - Itaru Kurogane",
+  "description": "Itaru Kurogane - The Crow Who Kept the Oath. Carried a secret for his whole village so it would never have to. Crows still follow him. Seen at Deep Static in academy uniform, where void unmakes. Captured mid-motion: Idle Sway. Part of NaAnime, a generative anime collection native to the Flare networks.",
+  "image": "http://127.0.0.1:4600/sets/618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b/1.gif",
+  "external_url": "https://naanime.art/token/1",
+  "background_color": "271532",
+  "attributes": [
+    {
+      "trait_type": "Character",
+      "value": "Itaru Kurogane"
+    },
+    {
+      "trait_type": "Title",
+      "value": "The Crow Who Kept the Oath"
+    },
+    {
+      "trait_type": "Element",
+      "value": "Void"
+    },
+    {
+      "trait_type": "Build",
+      "value": "Lithe"
+    },
+    {
+      "trait_type": "Animated",
+      "value": "Yes"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Deep Static"
+    },
+    {
+      "trait_type": "Lighting",
+      "value": "Noon Clear"
+    },
+    {
+      "trait_type": "Outfit",
+      "value": "Academy Uniform"
+    },
+    {
+      "trait_type": "Hair Style",
+      "value": "Long Straight"
+    },
+    {
+      "trait_type": "Hair Finish",
+      "value": "Natural"
+    },
+    {
+      "trait_type": "Eye Style",
+      "value": "Sly"
+    },
+    {
+      "trait_type": "Eye Trait",
+      "value": "None"
+    },
+    {
+      "trait_type": "Expression",
+      "value": "Joyful"
+    },
+    {
+      "trait_type": "Face Marking",
+      "value": "None"
+    },
+    {
+      "trait_type": "Headwear",
+      "value": "Ribbon"
+    },
+    {
+      "trait_type": "Eyewear",
+      "value": "None"
+    },
+    {
+      "trait_type": "Aura",
+      "value": "Dormant"
+    },
+    {
+      "trait_type": "Companion",
+      "value": "None"
+    },
+    {
+      "trait_type": "Frame",
+      "value": "None"
+    },
+    {
+      "trait_type": "Motion",
+      "value": "Idle Sway"
+    },
+    {
+      "trait_type": "Rarity Tier",
+      "value": "Uncommon"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Rank",
+      "value": 1
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Score",
+      "value": 26
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Generation",
+      "value": 1
+    },
+    {
+      "trait_type": "Network",
+      "value": "Coston2"
+    },
+    {
+      "trait_type": "Edition",
+      "value": "Genesis"
+    },
+    {
+      "trait_type": "Quality",
+      "value": "Max 2048/1024"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Edition Size",
+      "value": 2
+    }
+  ],
+  "animation_url": "http://127.0.0.1:4600/sets/618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b/1.gif",
+  "still_image": "http://127.0.0.1:4600/sets/618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b/still/1.png",
+  "naanime": {
+    "tokenId": 1,
+    "edition": 1,
+    "dna": "char=itaru-kurogane|anim=1|aura=none|background=deep-static|companion=none|expression=joyful|eyeStyle=sly|eyeTrait=none|eyewear=none|frame=none|hairFinish=natural|hairStyle=long-straight|headwear=ribbon|lighting=noon|marking=none|motion=idle-sway|outfit=academy",
+    "dnaHash": 3778816771,
+    "characterId": "itaru-kurogane",
+    "characterSource": "roster",
+    "element": "void",
+    "animated": true,
+    "motion": "idle-sway",
+    "frames": 24,
+    "fps": 12,
+    "quality": "max",
+    "imageSize": 2048,
+    "animationSize": 1024,
+    "edition_of": 2,
+    "generator": "naanime-nftgen@1.0.0"
+  },
+  "collection": "NaAnime Coston2 Genesis",
+  "network": "coston2",
+  "edition": "Genesis",
+  "series": "NaAnime Genesis 2026",
+  "license": "CC BY-NC 4.0 - original NaAnime characters, not affiliated with any franchise"
+}

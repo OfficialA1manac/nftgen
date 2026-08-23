@@ -1,0 +1,11 @@
+{
+  "name": "NaAnime Flare Genesis",
+  "description": "NaAnime Flare Genesis - two original, animated 1-of-1 anime characters born on the Flare network. Every trait, frame and palette is generated from a published seed; the DNA and image hash of each token are unique across every NaAnime collection on every chain.",
+  "image": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47/1.gif",
+  "banner_image_url": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47/1.gif",
+  "featured_image": "ipfs://REPLACE_WITH_IMAGE_CID/1.gif",
+  "external_link": "https://naanime.art",
+  "seller_fee_basis_points": 500,
+  "fee_recipient": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+  "collaborators": []
+}

@@ -1,0 +1,151 @@
+{
+  "name": "NaAnime Songbird Genesis #2 - Madoka Rensei",
+  "description": "Madoka Rensei - Warlord of the Ember Court. Wanted a world without war badly enough to start one. Fights with a war-fan and a grudge. Seen at Ember Dusk in academy uniform, where ember burns. Captured mid-motion: Slow Breath. Part of NaAnime, a generative anime collection native to the Flare networks.",
+  "image": "http://127.0.0.1:4600/sets/83a183a5991042c123eaaf95f43e5a4d315f0b7563eb050aaa294d768726b985/2.gif",
+  "external_url": "https://naanime.art/token/2",
+  "background_color": "321C15",
+  "attributes": [
+    {
+      "trait_type": "Character",
+      "value": "Madoka Rensei"
+    },
+    {
+      "trait_type": "Title",
+      "value": "Warlord of the Ember Court"
+    },
+    {
+      "trait_type": "Element",
+      "value": "Ember"
+    },
+    {
+      "trait_type": "Build",
+      "value": "Tall"
+    },
+    {
+      "trait_type": "Animated",
+      "value": "Yes"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Ember Dusk"
+    },
+    {
+      "trait_type": "Lighting",
+      "value": "Dawn Glow"
+    },
+    {
+      "trait_type": "Outfit",
+      "value": "Academy Uniform"
+    },
+    {
+      "trait_type": "Hair Style",
+      "value": "Long Straight"
+    },
+    {
+      "trait_type": "Hair Finish",
+      "value": "Natural"
+    },
+    {
+      "trait_type": "Eye Style",
+      "value": "Blazing"
+    },
+    {
+      "trait_type": "Eye Trait",
+      "value": "None"
+    },
+    {
+      "trait_type": "Expression",
+      "value": "Joyful"
+    },
+    {
+      "trait_type": "Face Marking",
+      "value": "None"
+    },
+    {
+      "trait_type": "Headwear",
+      "value": "Ribbon"
+    },
+    {
+      "trait_type": "Eyewear",
+      "value": "None"
+    },
+    {
+      "trait_type": "Aura",
+      "value": "Dormant"
+    },
+    {
+      "trait_type": "Companion",
+      "value": "Paper Crane"
+    },
+    {
+      "trait_type": "Frame",
+      "value": "None"
+    },
+    {
+      "trait_type": "Motion",
+      "value": "Slow Breath"
+    },
+    {
+      "trait_type": "Rarity Tier",
+      "value": "Common"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Rank",
+      "value": 2
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Score",
+      "value": 26
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Generation",
+      "value": 1
+    },
+    {
+      "trait_type": "Network",
+      "value": "Songbird"
+    },
+    {
+      "trait_type": "Edition",
+      "value": "Genesis"
+    },
+    {
+      "trait_type": "Quality",
+      "value": "Max 2048/1024"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Edition Size",
+      "value": 2
+    }
+  ],
+  "animation_url": "http://127.0.0.1:4600/sets/83a183a5991042c123eaaf95f43e5a4d315f0b7563eb050aaa294d768726b985/2.gif",
+  "still_image": "http://127.0.0.1:4600/sets/83a183a5991042c123eaaf95f43e5a4d315f0b7563eb050aaa294d768726b985/still/2.png",
+  "naanime": {
+    "tokenId": 2,
+    "edition": 2,
+    "dna": "char=madoka-rensei|anim=1|aura=none|background=ember-dusk|companion=paper-crane|expression=joyful|eyeStyle=blazing|eyeTrait=none|eyewear=none|frame=none|hairFinish=natural|hairStyle=long-straight|headwear=ribbon|lighting=dawn|marking=none|motion=breath|outfit=academy",
+    "dnaHash": 433260269,
+    "characterId": "madoka-rensei",
+    "characterSource": "roster",
+    "element": "ember",
+    "animated": true,
+    "motion": "breath",
+    "frames": 24,
+    "fps": 12,
+    "quality": "max",
+    "imageSha256": "c9382df66828b87890826dbac12600dca6dd75c6292b562fffcdae0b9e25a1e4",
+    "imageSize": 2048,
+    "animationSize": 1024,
+    "edition_of": 2,
+    "generator": "naanime-nftgen@1.0.0"
+  },
+  "collection": "NaAnime Songbird Genesis",
+  "network": "songbird",
+  "edition": "Genesis",
+  "series": "NaAnime Genesis 2026",
+  "license": "CC BY-NC 4.0 - original NaAnime characters, not affiliated with any franchise"
+}

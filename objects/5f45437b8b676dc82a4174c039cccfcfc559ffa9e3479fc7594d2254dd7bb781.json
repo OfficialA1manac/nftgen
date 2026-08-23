@@ -1,0 +1,151 @@
+{
+  "name": "NaAnime Coston2 Genesis #2 - Madoka Rensei",
+  "description": "Madoka Rensei - Warlord of the Ember Court. Wanted a world without war badly enough to start one. Fights with a war-fan and a grudge. Seen at Neon Alley in idol stage, where ember burns. Their Ember aura reads radiant. Captured mid-motion: Idle Sway. Part of NaAnime, a generative anime collection native to the Flare networks.",
+  "image": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault/sets/618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b/2.gif",
+  "external_url": "https://naanime.art/token/2",
+  "background_color": "321C15",
+  "attributes": [
+    {
+      "trait_type": "Character",
+      "value": "Madoka Rensei"
+    },
+    {
+      "trait_type": "Title",
+      "value": "Warlord of the Ember Court"
+    },
+    {
+      "trait_type": "Element",
+      "value": "Ember"
+    },
+    {
+      "trait_type": "Build",
+      "value": "Tall"
+    },
+    {
+      "trait_type": "Animated",
+      "value": "Yes"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Neon Alley"
+    },
+    {
+      "trait_type": "Lighting",
+      "value": "Dawn Glow"
+    },
+    {
+      "trait_type": "Outfit",
+      "value": "Idol Stage"
+    },
+    {
+      "trait_type": "Hair Style",
+      "value": "Long Straight"
+    },
+    {
+      "trait_type": "Hair Finish",
+      "value": "Gradient Tips"
+    },
+    {
+      "trait_type": "Eye Style",
+      "value": "Blazing"
+    },
+    {
+      "trait_type": "Eye Trait",
+      "value": "Heterochromia"
+    },
+    {
+      "trait_type": "Expression",
+      "value": "Calm"
+    },
+    {
+      "trait_type": "Face Marking",
+      "value": "None"
+    },
+    {
+      "trait_type": "Headwear",
+      "value": "None"
+    },
+    {
+      "trait_type": "Eyewear",
+      "value": "None"
+    },
+    {
+      "trait_type": "Aura",
+      "value": "Radiant"
+    },
+    {
+      "trait_type": "Companion",
+      "value": "None"
+    },
+    {
+      "trait_type": "Frame",
+      "value": "None"
+    },
+    {
+      "trait_type": "Motion",
+      "value": "Idle Sway"
+    },
+    {
+      "trait_type": "Rarity Tier",
+      "value": "Common"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Rank",
+      "value": 2
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Score",
+      "value": 26
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Generation",
+      "value": 1
+    },
+    {
+      "trait_type": "Network",
+      "value": "Coston2"
+    },
+    {
+      "trait_type": "Edition",
+      "value": "Genesis"
+    },
+    {
+      "trait_type": "Quality",
+      "value": "Max 2048/1024"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Edition Size",
+      "value": 2
+    }
+  ],
+  "animation_url": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault/sets/618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b/2.gif",
+  "still_image": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault/sets/618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b/still/2.png",
+  "naanime": {
+    "tokenId": 2,
+    "edition": 2,
+    "dna": "char=madoka-rensei|anim=1|aura=radiant|background=neon-alley|companion=none|expression=calm|eyeStyle=blazing|eyeTrait=heterochromia|eyewear=none|frame=none|hairFinish=gradient-tips|hairStyle=long-straight|headwear=none|lighting=dawn|marking=none|motion=idle-sway|outfit=idol-stage",
+    "dnaHash": 1138453351,
+    "characterId": "madoka-rensei",
+    "characterSource": "roster",
+    "element": "ember",
+    "animated": true,
+    "motion": "idle-sway",
+    "frames": 24,
+    "fps": 12,
+    "quality": "max",
+    "imageSha256": "7aeb8909351213d4fd5f5dd921092658058214d12b849cf3beb89e4b5191cb1f",
+    "imageSize": 2048,
+    "animationSize": 1024,
+    "edition_of": 2,
+    "generator": "naanime-nftgen@1.0.0"
+  },
+  "collection": "NaAnime Coston2 Genesis",
+  "network": "coston2",
+  "edition": "Genesis",
+  "series": "NaAnime Genesis 2026",
+  "license": "CC BY-NC 4.0 - original NaAnime characters, not affiliated with any franchise"
+}

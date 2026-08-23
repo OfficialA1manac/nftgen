@@ -1,0 +1,151 @@
+{
+  "name": "NaAnime Flare Genesis #1 - Itaru Kurogane",
+  "description": "Itaru Kurogane - The Crow Who Kept the Oath. Carried a secret for his whole village so it would never have to. Crows still follow him. Seen at Deep Static in mech suit, where void unmakes. Captured mid-motion: Glitch Step. Part of NaAnime, a generative anime collection native to the Flare networks.",
+  "image": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47/1.gif",
+  "external_url": "https://naanime.art/token/1",
+  "background_color": "271532",
+  "attributes": [
+    {
+      "trait_type": "Character",
+      "value": "Itaru Kurogane"
+    },
+    {
+      "trait_type": "Title",
+      "value": "The Crow Who Kept the Oath"
+    },
+    {
+      "trait_type": "Element",
+      "value": "Void"
+    },
+    {
+      "trait_type": "Build",
+      "value": "Lithe"
+    },
+    {
+      "trait_type": "Animated",
+      "value": "Yes"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Deep Static"
+    },
+    {
+      "trait_type": "Lighting",
+      "value": "Dawn Glow"
+    },
+    {
+      "trait_type": "Outfit",
+      "value": "Mech Suit"
+    },
+    {
+      "trait_type": "Hair Style",
+      "value": "Twin Tails"
+    },
+    {
+      "trait_type": "Hair Finish",
+      "value": "Ashen"
+    },
+    {
+      "trait_type": "Eye Style",
+      "value": "Steady"
+    },
+    {
+      "trait_type": "Eye Trait",
+      "value": "Glimmer"
+    },
+    {
+      "trait_type": "Expression",
+      "value": "Shy"
+    },
+    {
+      "trait_type": "Face Marking",
+      "value": "None"
+    },
+    {
+      "trait_type": "Headwear",
+      "value": "None"
+    },
+    {
+      "trait_type": "Eyewear",
+      "value": "None"
+    },
+    {
+      "trait_type": "Aura",
+      "value": "Dormant"
+    },
+    {
+      "trait_type": "Companion",
+      "value": "None"
+    },
+    {
+      "trait_type": "Frame",
+      "value": "None"
+    },
+    {
+      "trait_type": "Motion",
+      "value": "Glitch Step"
+    },
+    {
+      "trait_type": "Rarity Tier",
+      "value": "Uncommon"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Rank",
+      "value": 1
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Score",
+      "value": 27
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Generation",
+      "value": 1
+    },
+    {
+      "trait_type": "Network",
+      "value": "Flare"
+    },
+    {
+      "trait_type": "Edition",
+      "value": "Genesis"
+    },
+    {
+      "trait_type": "Quality",
+      "value": "Max 2048/1024"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Edition Size",
+      "value": 2
+    }
+  ],
+  "animation_url": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47/1.gif",
+  "still_image": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47/still/1.png",
+  "naanime": {
+    "tokenId": 1,
+    "edition": 1,
+    "dna": "char=itaru-kurogane|anim=1|aura=none|background=deep-static|companion=none|expression=shy|eyeStyle=steady|eyeTrait=glimmer|eyewear=none|frame=none|hairFinish=ashen|hairStyle=twin-tails|headwear=none|lighting=dawn|marking=none|motion=glitch-step|outfit=mech-suit",
+    "dnaHash": 2766535584,
+    "characterId": "itaru-kurogane",
+    "characterSource": "roster",
+    "element": "void",
+    "animated": true,
+    "motion": "glitch-step",
+    "frames": 32,
+    "fps": 16,
+    "quality": "max",
+    "imageSha256": "cd3397b286dc567ee84aa33ce3c25aa3d1a6e820a3c66c4ab763ddce9e3f0ae8",
+    "imageSize": 2048,
+    "animationSize": 1024,
+    "edition_of": 2,
+    "generator": "naanime-nftgen@1.0.0"
+  },
+  "collection": "NaAnime Flare Genesis",
+  "network": "flare",
+  "edition": "Genesis",
+  "series": "NaAnime Genesis 2026",
+  "license": "CC BY-NC 4.0 - original NaAnime characters, not affiliated with any franchise"
+}

@@ -1,0 +1,163 @@
+{
+  "name": "NaAnime Vault",
+  "version": 1,
+  "publicUrl": "https://raw.githubusercontent.com/OfficialA1manac/nftgen/vault",
+  "exportedAt": "2026-08-23T21:05:19.648Z",
+  "sets": {
+    "618a52245d75aa2381daef1d580e0a1e094746e4542623c58952668b47837c9b": {
+      "name": "naanime-coston2-genesis-images",
+      "count": 8,
+      "totalBytes": 7544445,
+      "files": {
+        "1.apng.png": "fe68b2e5e098f2fb837c15e6926c894d712c820693e1438274e2def502589c77",
+        "1.gif": "b1277ed672253ebff39ef5bb26dc0974e65b2f2f49ca2eaa1acbafff4e54b89c",
+        "1.svg": "7b1bffaab400c27592b9333eb6c934852f075781bba395941f8a63380aabb56c",
+        "2.apng.png": "6c6a6282c62b739223b1867916d5cb90daa691d1b08d149fb9dd5ce483e441f6",
+        "2.gif": "7aeb8909351213d4fd5f5dd921092658058214d12b849cf3beb89e4b5191cb1f",
+        "2.svg": "279f94844466e01e4a7f1a4af6e14683cfba1455e45340ce9cfe44eee3cb9490",
+        "still/1.png": "f79092c6658bf4edad536a5fa501226d66b69ae6bf75b25323f8763830e62bd1",
+        "still/2.png": "f83059ad00ed2b4d1e004c50625c1fc4ffdf269eeb32a62412e591073a5c7583"
+      }
+    },
+    "a5477d307de78b00c60d92e7c601c389bdae132d3b7d40f3f2ad147e539e169f": {
+      "name": "naanime-coston2-genesis-metadata",
+      "count": 3,
+      "totalBytes": 8477,
+      "files": {
+        "1.json": "d30b2136e9ce112b0aebc0677b3bb93814e48f156598927f31b57810325e8d96",
+        "2.json": "e9b7ac5a32e376f7d9afce695374b786322306abf4c660966c4d7ff92fde5923",
+        "collection.json": "6fc1191040496c86799d8c87bb3371c916b7966e24c3cd93a7fb9e8eff0ead5e"
+      }
+    },
+    "83a183a5991042c123eaaf95f43e5a4d315f0b7563eb050aaa294d768726b985": {
+      "name": "naanime-songbird-genesis-images",
+      "count": 8,
+      "totalBytes": 6419302,
+      "files": {
+        "1.apng.png": "d50462d4443f6f8ba62d85d633ca585b116ba7271c5d8a1578115406c687b90d",
+        "1.gif": "480a36191e5abd905f0a5925dabf4a1279395b47f9cef4813c839cf4a4137ae0",
+        "1.svg": "b8fa6aa5e8e3124b621239cc251661774a2e347f58e928b090ca1b700fa81389",
+        "2.apng.png": "40bd7a029ec3839b786745434303a5b5d8ad1716022cac96f965b7980680ed2e",
+        "2.gif": "c9382df66828b87890826dbac12600dca6dd75c6292b562fffcdae0b9e25a1e4",
+        "2.svg": "16b25d01426da6dfba04a4b66ad066e58b404c01e1dce2b4900eee3e05d31e08",
+        "still/1.png": "6dca4f791709880dd104042bbdaa04d878fd66d10f6bdf42f184b6e754d03200",
+        "still/2.png": "f29694dd4bcfbeb76cecaf70b6d48bbae17c5c7c46ed4424bd45d3ed47869719"
+      }
+    },
+    "f2abb8588785ff21009d982643a68f4fef3c8d08008945d910c3db009d7963d1": {
+      "name": "naanime-songbird-genesis-metadata",
+      "count": 3,
+      "totalBytes": 8518,
+      "files": {
+        "1.json": "15b03086cb84caaa515915a70407ff3a729a6782aff3ae75d86ac8a6dd766382",
+        "2.json": "ac5f1d0c426afdc31a6a313a3229ffde882b9ed621cede78e559d6539867eaeb",
+        "collection.json": "24e57b5895175cf03bd2a2145919af86582a2d9105f8437739230f27fd976ce8"
+      }
+    },
+    "b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47": {
+      "name": "naanime-flare-genesis-images",
+      "count": 8,
+      "totalBytes": 7840964,
+      "files": {
+        "1.apng.png": "774d2021f6ba5a60d60a975a7aa502b3f3684580920b4039053a5aada25007a3",
+        "1.gif": "cd3397b286dc567ee84aa33ce3c25aa3d1a6e820a3c66c4ab763ddce9e3f0ae8",
+        "1.svg": "47ed6cc6046b54a9a3e43bc340600746c4d892026ed8b8491a7349d304812bde",
+        "2.apng.png": "c3f4440a2150c3ec9f4a8ad8cc46af8082adb0ac294e2cc7efd7224575adba97",
+        "2.gif": "780af2fc0e93cf0f3636d5d595be1a3423eb710f1e4f5644971f4c07a0b2f339",
+        "2.svg": "3fa8e13abec24a43a71e4d7736b76a68773d2383fed40ccc9e3455708f130ff5",
+        "still/1.png": "21c113eea9432a85c9f028b7ed723c897ae7dc6bb5434723d0448a81b686f817",
+        "still/2.png": "d940c4189261051f00f06fa97085c7ed4dcefc071126d04be2fe1e041abc2c42"
+      }
+    },
+    "7c8e88c00348b9ab4cbd25478d46d94c1650e7a55bef9766bcc917ca17e8bcb5": {
+      "name": "naanime-flare-genesis-metadata",
+      "count": 3,
+      "totalBytes": 8415,
+      "files": {
+        "1.json": "09f3ae82d3944bb227f5285b6eb3163ff7744f92ec68325d91aab7f5e9e92ed8",
+        "2.json": "2794bef07ece2d9c9c8283d6be1860fb879f018662a123a9bcddaa2340e410df",
+        "collection.json": "5fcfdc4a6017cd942f48ea26647e88ebdd0037b23df0d5928e9542eefd5ae772"
+      }
+    },
+    "4a694d137c0fe44afceefe59f1d244c9748e900509e4c06aec76f99208b09a8d": {
+      "name": "naanime-coston2-genesis-metadata",
+      "count": 3,
+      "totalBytes": 8651,
+      "files": {
+        "1.json": "03bfd719be336320094088d5cf541cd073631d5f04d2c16ed9f23cf6cc4577f4",
+        "2.json": "fa3525c49ea7f237092d3a97348485827dd2b5227fb8a807db6c7c4063058439",
+        "collection.json": "6fc1191040496c86799d8c87bb3371c916b7966e24c3cd93a7fb9e8eff0ead5e"
+      }
+    },
+    "91a0267d0bb72b981c864c2682334507572589492bb505d40c8f5d1ec467d4ab": {
+      "name": "naanime-songbird-genesis-metadata",
+      "count": 3,
+      "totalBytes": 8692,
+      "files": {
+        "1.json": "8489e48d2ac3174d4da7243b5489093f5a9f7b31a6badcbfad92367cb3874fcc",
+        "2.json": "a138c687120cd452e928c5a52d793ab4a0c2974721ca06eacfff58a0fafb3a5a",
+        "collection.json": "24e57b5895175cf03bd2a2145919af86582a2d9105f8437739230f27fd976ce8"
+      }
+    },
+    "e6697d4f47af0250fbcf587b27b674631b6b91c98d281fbfaa00f1e28b69f586": {
+      "name": "naanime-flare-genesis-metadata",
+      "count": 3,
+      "totalBytes": 8589,
+      "files": {
+        "1.json": "9273ed49903ac775abd9067d83ebdb10bf9cd8157340a0738c5e786357771a83",
+        "2.json": "e98fbb3302174c0685c5b413c0378a4a89c3814735e438319ed5d399659e1aed",
+        "collection.json": "5fcfdc4a6017cd942f48ea26647e88ebdd0037b23df0d5928e9542eefd5ae772"
+      }
+    },
+    "59aeb87f62ccc720c4bd720629090c474b28ed0ab7843b60930ad9c9ee1eea63": {
+      "name": "naanime-coston2-genesis-metadata",
+      "count": 3,
+      "totalBytes": 9067,
+      "files": {
+        "1.json": "72efb05d50f90f90ddc79432f51b5af3405900cc9edb1d10a15fc371832d0523",
+        "2.json": "da89cb59ae8549417466ca2f712fd45c270ef96ab75f53b48dba8132b6d151b2",
+        "collection.json": "6cd8cd944d4dcf0135d93ab0ccac05183042753ed733da31c8c0d2d66dc86443"
+      }
+    },
+    "5dd0360c161f62a70add1b39b4d3ef28a39242dee6f596e75af3b20ba168f2fe": {
+      "name": "naanime-flare-genesis-metadata",
+      "count": 3,
+      "totalBytes": 9005,
+      "files": {
+        "1.json": "875bf7cd7fb78a31c664ae60e0d3ae260c024ea961d8d6a0e77b8114cc938150",
+        "2.json": "3fb814c37aee8435ed087db88571d6ab1983db23f2a3e2d614ea52934d6f99da",
+        "collection.json": "acbb078159b39450c460e8ed859188bc5bc3b5934a4ba61c17959ce5afedc8f1"
+      }
+    },
+    "55526eeac0f243a85b453314786a500b4d6062d1cf5f3643b90d10b70f80b774": {
+      "name": "naanime-coston2-genesis-metadata",
+      "count": 3,
+      "totalBytes": 8979,
+      "files": {
+        "1.json": "64db749f1ae9d894f7498880ce1267bce840d97fe3f76d605c8e6c8dd26a0428",
+        "2.json": "5f45437b8b676dc82a4174c039cccfcfc559ffa9e3479fc7594d2254dd7bb781",
+        "collection.json": "e3206c29ac81d4afc3c68a98ff100f0e2fc15c9c0bb75305a1a861603484d50d"
+      }
+    },
+    "f610a198b49ebede6157ae4c53870ff90093a2fbfff0bad7e793ecb3183a5bdc": {
+      "name": "naanime-songbird-genesis-metadata",
+      "count": 3,
+      "totalBytes": 9020,
+      "files": {
+        "1.json": "2478c7c919a456da76d9b55291ce2571ffcc3867055cb8f5e54ebd76fc059833",
+        "2.json": "2f1dd4801f81eec7f619b1c42ddd60216738861dd132c13c1f5b3e8f16e7d7c6",
+        "collection.json": "e85f07b0f842077d127002c2903ef5a16beffcc919332bd8e38000618956730a"
+      }
+    },
+    "3e246f6879e041ec2659ac0f1457228060a394b6d1f1200f92a794807432dd86": {
+      "name": "naanime-flare-genesis-metadata",
+      "count": 3,
+      "totalBytes": 8917,
+      "files": {
+        "1.json": "3cd903582dd947f9f36545abed96ab48fcb9c63eeadd13d6ba4cfb2d182d0ef4",
+        "2.json": "c66f6ceb2267f2467991428f65a4cc1c08eb434f38f71d1843945047b5c03e94",
+        "collection.json": "d96f60f3a21cb4b0cc9435af9afc3301449018cd033258ed43615ae8426b0dc2"
+      }
+    }
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "name": "NaAnime Songbird Genesis #1 - Itaru Kurogane",
+  "description": "Itaru Kurogane - The Crow Who Kept the Oath. Carried a secret for his whole village so it would never have to. Crows still follow him. Seen at Skyfall Bridge in shrine robes, where void unmakes. Their Void aura reads radiant. Captured mid-motion: Slow Breath. Part of NaAnime, a generative anime collection native to the Flare networks.",
+  "image": "http://127.0.0.1:4600/sets/83a183a5991042c123eaaf95f43e5a4d315f0b7563eb050aaa294d768726b985/1.gif",
+  "external_url": "https://naanime.art/token/1",
+  "background_color": "271532",
+  "attributes": [
+    {
+      "trait_type": "Character",
+      "value": "Itaru Kurogane"
+    },
+    {
+      "trait_type": "Title",
+      "value": "The Crow Who Kept the Oath"
+    },
+    {
+      "trait_type": "Element",
+      "value": "Void"
+    },
+    {
+      "trait_type": "Build",
+      "value": "Lithe"
+    },
+    {
+      "trait_type": "Animated",
+      "value": "Yes"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Skyfall Bridge"
+    },
+    {
+      "trait_type": "Lighting",
+      "value": "Night Bloom"
+    },
+    {
+      "trait_type": "Outfit",
+      "value": "Shrine Robes"
+    },
+    {
+      "trait_type": "Hair Style",
+      "value": "Long Straight"
+    },
+    {
+      "trait_type": "Hair Finish",
+      "value": "Natural"
+    },
+    {
+      "trait_type": "Eye Style",
+      "value": "Bright"
+    },
+    {
+      "trait_type": "Eye Trait",
+      "value": "None"
+    },
+    {
+      "trait_type": "Expression",
+      "value": "Smirk"
+    },
+    {
+      "trait_type": "Face Marking",
+      "value": "None"
+    },
+    {
+      "trait_type": "Headwear",
+      "value": "Fox Ears"
+    },
+    {
+      "trait_type": "Eyewear",
+      "value": "None"
+    },
+    {
+      "trait_type": "Aura",
+      "value": "Radiant"
+    },
+    {
+      "trait_type": "Companion",
+      "value": "Rune Cube"
+    },
+    {
+      "trait_type": "Frame",
+      "value": "Thin Line"
+    },
+    {
+      "trait_type": "Motion",
+      "value": "Slow Breath"
+    },
+    {
+      "trait_type": "Rarity Tier",
+      "value": "Uncommon"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Rank",
+      "value": 1
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Rarity Score",
+      "value": 26
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Generation",
+      "value": 1
+    },
+    {
+      "trait_type": "Network",
+      "value": "Songbird"
+    },
+    {
+      "trait_type": "Edition",
+      "value": "Genesis"
+    },
+    {
+      "trait_type": "Quality",
+      "value": "Max 2048/1024"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Edition Size",
+      "value": 2
+    }
+  ],
+  "animation_url": "http://127.0.0.1:4600/sets/83a183a5991042c123eaaf95f43e5a4d315f0b7563eb050aaa294d768726b985/1.gif",
+  "still_image": "http://127.0.0.1:4600/sets/83a183a5991042c123eaaf95f43e5a4d315f0b7563eb050aaa294d768726b985/still/1.png",
+  "naanime": {
+    "tokenId": 1,
+    "edition": 1,
+    "dna": "char=itaru-kurogane|anim=1|aura=radiant|background=skyfall-bridge|companion=rune-cube|expression=smirk|eyeStyle=bright|eyeTrait=none|eyewear=none|frame=thin-line|hairFinish=natural|hairStyle=long-straight|headwear=fox-ears|lighting=night|marking=none|motion=breath|outfit=shrine-robes",
+    "dnaHash": 376190385,
+    "characterId": "itaru-kurogane",
+    "characterSource": "roster",
+    "element": "void",
+    "animated": true,
+    "motion": "breath",
+    "frames": 24,
+    "fps": 12,
+    "quality": "max",
+    "imageSha256": "480a36191e5abd905f0a5925dabf4a1279395b47f9cef4813c839cf4a4137ae0",
+    "imageSize": 2048,
+    "animationSize": 1024,
+    "edition_of": 2,
+    "generator": "naanime-nftgen@1.0.0"
+  },
+  "collection": "NaAnime Songbird Genesis",
+  "network": "songbird",
+  "edition": "Genesis",
+  "series": "NaAnime Genesis 2026",
+  "license": "CC BY-NC 4.0 - original NaAnime characters, not affiliated with any franchise"
+}
