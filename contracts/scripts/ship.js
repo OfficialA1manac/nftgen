@@ -29,9 +29,11 @@ function logger() {
   return (e) => {
     if (e.step !== lastStep && e.step !== 'done') { heading(`[${e.network}] ${e.step}`); lastStep = e.step; }
     switch (e.phase) {
-      case 'plan':
-        for (const [k, v] of Object.entries(e.plan)) row(k, Array.isArray(v) ? (v.join(', ') || '-') : String(v));
+      case 'plan': {
+        const rows = e.plan ?? { recipient: e.recipient, quantity: e.quantity, minted: e.minted, batches: e.batches };
+        for (const [k, v] of Object.entries(rows)) if (v !== undefined) row(k, Array.isArray(v) ? (v.join(', ') || '-') : String(v));
         break;
+      }
       case 'dry-run':
         row('deploy estimate', e.estimate.error ? `ERROR ${e.estimate.error}` : `${e.estimate.gas} gas ~ ${e.estimate.cost}`);
         break;
@@ -53,6 +55,7 @@ function logger() {
       case 'already': row('verify', 'already verified'); break;
       case 'failed': row('FAILED', e.error); break;
       case 'done': {
+        if (!e.summary) { row('done', e.record?.address ?? ''); break; }
         const s = e.summary;
         heading(`[${s.network}] shipped`);
         row('contract', s.contract);
@@ -68,7 +71,7 @@ function logger() {
         break;
       }
       default:
-        if (e.phase !== 'start') row(e.phase, JSON.stringify(e).slice(0, 160));
+        if (e.phase !== 'start') row(e.phase, JSON.stringify(e, (k, v) => (typeof v === 'bigint' ? v.toString() : v)).slice(0, 160));
     }
   };
 }

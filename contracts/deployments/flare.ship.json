@@ -1,0 +1,102 @@
+{
+  "network": "flare",
+  "chainId": 14,
+  "collectionDir": "C:\\Users\\Alman\\OneDrive\\Desktop\\nftgen\\output\\naanime-flare-genesis",
+  "slug": "naanime-flare-genesis",
+  "steps": {
+    "preflight": {
+      "ok": true,
+      "at": "2026-08-23T20:04:10.131Z",
+      "plan": {
+        "network": "flare",
+        "collection": "naanime-flare-genesis",
+        "tokens": 2,
+        "airdrop": 2,
+        "recipient": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+        "deployer": "0xadA2422f03D0AA158a38b8951d1d7E4CcA8043A2",
+        "pinner": "vault",
+        "freeze": false,
+        "balance": "4.0000 FLR",
+        "needed": "2.7500 FLR",
+        "funded": true,
+        "resume": []
+      }
+    },
+    "pin-images": {
+      "ok": true,
+      "at": "2026-08-23T20:04:10.293Z",
+      "cid": "b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47",
+      "base": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47/"
+    },
+    "pin-metadata": {
+      "ok": true,
+      "at": "2026-08-23T20:04:10.399Z",
+      "cid": "5dd0360c161f62a70add1b39b4d3ef28a39242dee6f596e75af3b20ba168f2fe",
+      "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/5dd0360c161f62a70add1b39b4d3ef28a39242dee6f596e75af3b20ba168f2fe/",
+      "provider": "vault"
+    },
+    "publish": {
+      "ok": true,
+      "at": "2026-08-23T20:04:15.442Z",
+      "pushed": {
+        "site": "C:\\Users\\Alman\\OneDrive\\Desktop\\nftgen\\vault\\site",
+        "remote": "https://github.com/OfficialA1manac/MagicWebb.git",
+        "branch": "naanime-vault",
+        "committed": true
+      },
+      "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/5dd0360c161f62a70add1b39b4d3ef28a39242dee6f596e75af3b20ba168f2fe/"
+    },
+    "deploy": {
+      "ok": true,
+      "at": "2026-08-23T20:04:22.895Z",
+      "address": "0x7B2e588e0DC2E95a36B441062589BF10a6F205c3",
+      "txHash": "0xf375f075b73794ac9f05ac09023765718edc161af58617617538a1a04a673699",
+      "explorer": "https://flare-explorer.flare.network/address/0x7B2e588e0DC2E95a36B441062589BF10a6F205c3"
+    },
+    "verify": {
+      "ok": true,
+      "at": "2026-08-23T20:04:28.732Z",
+      "status": "verified",
+      "url": "https://flare-explorer.flare.network/address/0x7B2e588e0DC2E95a36B441062589BF10a6F205c3"
+    },
+    "uris": {
+      "ok": true,
+      "at": "2026-08-23T20:04:29.031Z",
+      "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/5dd0360c161f62a70add1b39b4d3ef28a39242dee6f596e75af3b20ba168f2fe/",
+      "contractURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/5dd0360c161f62a70add1b39b4d3ef28a39242dee6f596e75af3b20ba168f2fe/collection.json",
+      "txs": {}
+    },
+    "mint": {
+      "ok": true,
+      "at": "2026-08-23T20:04:36.814Z",
+      "to": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+      "minted": 2,
+      "totalSupply": 2,
+      "txs": [
+        "0x0b26f7bcdb270968b62b74d7f2a7714ffab50121617664c06f221e8f9dafef8e"
+      ],
+      "tokens": [
+        {
+          "id": 1,
+          "url": "https://flare-explorer.flare.network/token/0x7B2e588e0DC2E95a36B441062589BF10a6F205c3/instance/1"
+        },
+        {
+          "id": 2,
+          "url": "https://flare-explorer.flare.network/token/0x7B2e588e0DC2E95a36B441062589BF10a6F205c3/instance/2"
+        }
+      ]
+    },
+    "check": {
+      "ok": true,
+      "at": "2026-08-23T20:04:37.191Z",
+      "tokenURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/5dd0360c161f62a70add1b39b4d3ef28a39242dee6f596e75af3b20ba168f2fe/1.json",
+      "metadataValid": true,
+      "gateway": "https://raw.githubusercontent.com",
+      "errors": [],
+      "name": "NaAnime Flare Genesis #1 - Itaru Kurogane",
+      "image": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/b6c2940b447694b725b059e66979e4f9f3c9a01544125f8c25fbe2beba0a1f47/1.gif"
+    }
+  },
+  "recipient": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+  "updatedAt": "2026-08-23T20:04:37.192Z"
+}

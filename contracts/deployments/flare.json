@@ -1,0 +1,26 @@
+{
+  "network": "flare",
+  "chainId": 14,
+  "address": "0x7B2e588e0DC2E95a36B441062589BF10a6F205c3",
+  "deployer": "0xadA2422f03D0AA158a38b8951d1d7E4CcA8043A2",
+  "txHash": "0xf375f075b73794ac9f05ac09023765718edc161af58617617538a1a04a673699",
+  "blockNumber": 68098471,
+  "gasUsed": "2288966",
+  "compilerVersion": "0.8.28+commit.7893614a.Emscripten.clang",
+  "constructorArgs": {
+    "name": "NaAnime Flare Genesis",
+    "symbol": "NAAN",
+    "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/5dd0360c161f62a70add1b39b4d3ef28a39242dee6f596e75af3b20ba168f2fe/",
+    "uriSuffix": ".json",
+    "contractURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/5dd0360c161f62a70add1b39b4d3ef28a39242dee6f596e75af3b20ba168f2fe/collection.json",
+    "maxSupply": "2",
+    "royaltyReceiver": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+    "royaltyBps": 500,
+    "provenanceHash": "0x84fe40c9625d561f8ee0147ffe5e9805d41b0853571e248e82c94bc14cced5ad"
+  },
+  "collectionDir": "C:\\Users\\Alman\\OneDrive\\Desktop\\nftgen\\output\\naanime-flare-genesis",
+  "provenanceHash": "0x84fe40c9625d561f8ee0147ffe5e9805d41b0853571e248e82c94bc14cced5ad",
+  "deployedAt": "2026-08-23T20:04:22.880Z",
+  "explorer": "https://flare-explorer.flare.network/address/0x7B2e588e0DC2E95a36B441062589BF10a6F205c3",
+  "verified": false
+}

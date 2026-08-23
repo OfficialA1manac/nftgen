@@ -1,0 +1,26 @@
+{
+  "network": "coston2",
+  "chainId": 114,
+  "address": "0x7B2e588e0DC2E95a36B441062589BF10a6F205c3",
+  "deployer": "0xadA2422f03D0AA158a38b8951d1d7E4CcA8043A2",
+  "txHash": "0x5fd93e9e9a81da51055555b4e3bc2f3c9149a24f0c691041fec3cf48aed8c798",
+  "blockNumber": 34402109,
+  "gasUsed": "2288990",
+  "compilerVersion": "0.8.28+commit.7893614a.Emscripten.clang",
+  "constructorArgs": {
+    "name": "NaAnime Coston2 Genesis",
+    "symbol": "NAAN",
+    "baseTokenURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/59aeb87f62ccc720c4bd720629090c474b28ed0ab7843b60930ad9c9ee1eea63/",
+    "uriSuffix": ".json",
+    "contractURI": "https://raw.githubusercontent.com/OfficialA1manac/MagicWebb/naanime-vault/sets/59aeb87f62ccc720c4bd720629090c474b28ed0ab7843b60930ad9c9ee1eea63/collection.json",
+    "maxSupply": "2",
+    "royaltyReceiver": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+    "royaltyBps": 500,
+    "provenanceHash": "0xcb17f028f22a19d2479783cedd7cc3f5c77cb666b687e0d9f02fbe0184b7a1b7"
+  },
+  "collectionDir": "C:\\Users\\Alman\\OneDrive\\Desktop\\nftgen\\output\\naanime-coston2-genesis",
+  "provenanceHash": "0xcb17f028f22a19d2479783cedd7cc3f5c77cb666b687e0d9f02fbe0184b7a1b7",
+  "deployedAt": "2026-08-23T20:01:30.556Z",
+  "explorer": "https://coston2-explorer.flare.network/address/0x7B2e588e0DC2E95a36B441062589BF10a6F205c3",
+  "verified": false
+}

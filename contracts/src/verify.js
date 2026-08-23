@@ -93,8 +93,10 @@ export async function verify({
   onEvent = () => {},
 } = {}) {
   const net = getNetwork(network);
-  const deployment = address ? null : await loadDeployment(net.key);
-  const target = address ?? deployment.address;
+  let deployment = null;
+  try { deployment = await loadDeployment(net.key); } catch { /* verifying a foreign address */ }
+  const target = address ?? deployment?.address;
+  if (!target) throw new Error(`No address given and no deployment recorded for ${net.name}.`);
 
   if (await isVerified(net.key, target)) {
     onEvent({ phase: 'already', address: target });
