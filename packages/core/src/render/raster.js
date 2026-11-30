@@ -9,7 +9,31 @@ import { Resvg } from '@resvg/resvg-js';
  * @param {number} size output width/height in px
  * @returns {{ png: Buffer, rgba: Buffer, width: number, height: number }}
  */
+/**
+ * Work around resvg 2.6 native panics (geom.rs unwrap on an empty bbox), which
+ * abort the whole process: they trigger on empty filtered/opacity groups and on
+ * off-canvas leaf elements that carry `opacity` (each gets its own layer).
+ * - drop empty groups (repeat until stable, since removal can empty a parent)
+ * - fold leaf `opacity` into fill-opacity / stroke-opacity (no layer needed)
+ */
+export function sanitizeSvg(svg) {
+  let out = svg;
+  for (let i = 0; i < 6; i++) {
+    const next = out.replace(/<g\b[^>]*>\s*<\/g>/g, '');
+    if (next === out) break;
+    out = next;
+  }
+  out = out.replace(/<(circle|rect|ellipse|path|polygon|polyline|line)\b([^>]*?)\sopacity="([^"]+)"([^>]*?)(\/?)>/g,
+    (m, tag, a, o, b, close) => {
+      const attrs = a + b;
+      if (/fill-opacity|stroke-opacity/.test(attrs)) return m;
+      return `<${tag}${a} fill-opacity="${o}" stroke-opacity="${o}"${b}${close}>`;
+    });
+  return out;
+}
+
 export function rasterize(svg, size = 1024) {
+  svg = sanitizeSvg(svg);
   const resvg = new Resvg(svg, {
     fitTo: { mode: 'width', value: size },
     background: 'rgba(0,0,0,0)',

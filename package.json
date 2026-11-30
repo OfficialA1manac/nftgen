@@ -28,6 +28,7 @@
     "contracts:mint": "node contracts/scripts/mint.js",
     "contracts:verify": "node contracts/scripts/verify.js",
     "contracts:admin": "node contracts/scripts/admin.js",
-    "vault": "node scripts/vault.js"
+    "vault": "node scripts/vault.js",
+    "flare-resolve": "node scripts/flare-resolve.js"
   }
 }

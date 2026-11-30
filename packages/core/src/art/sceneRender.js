@@ -1,0 +1,479 @@
+// Multi-actor fight scenes.
+//
+// A scene = arena + actors (stick fighters, each with its own keyframed pose
+// track, world position and facing) + a camera track + a timeline of effects.
+// Everything is a pure function of loop phase t, so stills, GIF and MP4 frames
+// are always the same picture.
+
+import { n } from './geometry.js';
+import { css, hsl, shade, tint } from '../util/color.js';
+import { solvePose, vec } from './rig.js';
+import { poseAt } from './actions.js';
+import { drawStick, stickSkeleton, stickJoint, GROUND } from './stick.js';
+import { renderFx, fxDefs, window as win } from './fx.js';
+
+const { v, add, sub, mul, lerpV, norm, len } = vec;
+const TAU = Math.PI * 2;
+const W = 1000, H = 1000;
+export const HORIZON = 690;
+
+function rnd(seed, i) {
+  let x = (seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b) >>> 0;
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
+const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+const lerp = (a, b, u) => a + (b - a) * u;
+
+// ------------------------------------------------------------------ arenas
+// Each arena returns { sky, far, ground } SVG; `far` is parallaxed by the camera.
+const ARENAS = {
+  wasteland(pal, t, seed) {
+    const far = [];
+    for (let i = 0; i < 9; i++) {
+      const x = -300 + i * 190 + rnd(seed, i) * 80, w = 60 + rnd(seed, i + 9) * 90, h = 70 + rnd(seed, i + 20) * 170;
+      far.push(`<path d="M${n(x)} ${HORIZON + 4}L${n(x + w * 0.2)} ${n(HORIZON - h)}L${n(x + w * 0.45)} ${n(HORIZON - h * 0.8)}L${n(x + w * 0.7)} ${n(HORIZON - h * 1.05)}L${n(x + w)} ${HORIZON + 4}Z" fill="${css(pal.far)}"/>`);
+    }
+    return {
+      sky: skyGrad(pal),
+      far: far.join('') + haze(pal),
+      ground: groundPlane(pal, t, seed) + dustMotes(pal, t, seed, 30),
+    };
+  },
+  city(pal, t, seed) {
+    const far = [];
+    for (let i = 0; i < 16; i++) {
+      const x = -320 + i * 110, w = 70 + rnd(seed, i) * 60, h = 120 + rnd(seed, i + 5) * 300;
+      const broken = rnd(seed, i + 40) > 0.5;
+      far.push(`<path d="M${n(x)} ${HORIZON + 4}V${n(HORIZON - h)}${broken ? `L${n(x + w * 0.4)} ${n(HORIZON - h + 40)}L${n(x + w * 0.7)} ${n(HORIZON - h + 10)}` : ''}H${n(x + w)}V${HORIZON + 4}Z" fill="${css(pal.far)}"/>`);
+      for (let k = 0; k < 6; k++) {
+        if (rnd(seed, i * 13 + k) > 0.45) continue;
+        far.push(`<rect x="${n(x + 10 + (k % 3) * 20)}" y="${n(HORIZON - h + 40 + Math.floor(k / 3) * 46)}" width="8" height="14" fill="${css(pal.windows ?? pal.glow)}" opacity=".55"/>`);
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = -100 + i * 380 + rnd(seed, i + 70) * 100;
+      far.push(`<path d="M${n(x)} ${HORIZON}C${n(x - 40)} ${HORIZON - 200} ${n(x + 60)} ${HORIZON - 300} ${n(x + 10 + Math.sin(t * TAU + i) * 20)} ${HORIZON - 520}" stroke="${css(pal.smoke ?? pal.far)}" stroke-width="${70 + i * 10}" stroke-linecap="round" fill="none" opacity=".35"/>`);
+    }
+    return { sky: skyGrad(pal), far: far.join('') + haze(pal), ground: groundPlane(pal, t, seed) + dustMotes(pal, t, seed, 24) };
+  },
+  forest(pal, t, seed) {
+    const far = [`<circle cx="760" cy="230" r="120" fill="${css(pal.moon ?? hsl(48, 60, 88))}"/><circle cx="760" cy="230" r="200" fill="${css(pal.moon ?? hsl(48, 60, 88))}" opacity=".12"/>`];
+    for (let i = 0; i < 14; i++) {
+      const x = -300 + i * 120 + rnd(seed, i) * 60, w = 26 + rnd(seed, i + 3) * 30;
+      far.push(`<rect x="${n(x)}" y="-300" width="${n(w)}" height="${HORIZON + 310}" fill="${css(pal.far)}"/>`);
+      far.push(`<path d="M${n(x - 90)} ${n(-40 + rnd(seed, i + 8) * 260)}q${n(90 + w / 2)} -80 ${n(180 + w)} 0z" fill="${css(pal.far)}"/>`);
+    }
+    return { sky: skyGrad(pal), far: far.join('') + haze(pal) + fireflies(pal, t, seed), ground: groundPlane(pal, t, seed) };
+  },
+  courtyard(pal, t, seed) {
+    const far = [
+      `<circle cx="300" cy="420" r="90" fill="${css(pal.sun ?? hsl(30, 90, 70))}"/><circle cx="300" cy="420" r="190" fill="${css(pal.sun ?? hsl(30, 90, 70))}" opacity=".18"/>`,
+      `<path d="M-300 ${HORIZON}L-60 470L120 560L330 420L540 560L760 450L980 580L1300 470V${HORIZON}Z" fill="${css(pal.far)}" opacity=".75"/>`,
+      `<rect x="-300" y="${HORIZON - 70}" width="1600" height="70" fill="${css(shade(pal.ground, 1.5))}"/>`,
+    ];
+    for (let i = 0; i < 18; i++) far.push(`<rect x="${-300 + i * 92}" y="${HORIZON - 110}" width="12" height="110" fill="${css(shade(pal.ground, 1.8))}"/>`);
+    const planks = [];
+    for (let i = -12; i <= 12; i++) planks.push(`<path d="M${500 + i * 40} ${HORIZON}L${500 + i * 160} 1300" stroke="#000" stroke-opacity=".18" stroke-width="3"/>`);
+    return {
+      sky: skyGrad(pal),
+      far: far.join('') + haze(pal),
+      ground: `<rect x="-400" y="${HORIZON}" width="1800" height="800" fill="url(#ground)"/>${planks.join('')}` + dustMotes(pal, t, seed, 14),
+    };
+  },
+  void(pal, t, seed) {
+    return { sky: `<rect x="-600" y="-600" width="2200" height="2200" fill="${css(hsl(250, 60, 4))}"/>${starfield(t, seed, 140, pal)}`, far: '', ground: `<ellipse cx="500" cy="${GROUND + 6}" rx="900" ry="60" fill="${css(pal.glow)}" opacity=".08"/>` };
+  },
+};
+
+function skyGrad() { return `<rect x="-600" y="-600" width="2200" height="${HORIZON + 620}" fill="url(#sky)"/>`; }
+function haze(pal) {
+  // Far-layer ground band: the camera-layer floor parallaxes differently, so this
+  // fills whatever it uncovers instead of showing a dark seam.
+  return `<rect x="-600" y="${HORIZON - 2}" width="2200" height="1400" fill="url(#ground)"/><rect x="-600" y="${HORIZON - 160}" width="2200" height="200" fill="url(#haze)"/>`;
+}
+function groundPlane(pal, t, seed) {
+  const streaks = [];
+  for (let i = 0; i < 18; i++) {
+    const y = HORIZON + 20 + Math.pow(rnd(seed, i), 1.6) * 520, x = -300 + rnd(seed, i + 30) * 1600, w = 60 + rnd(seed, i + 60) * 260;
+    streaks.push(`<path d="M${n(x)} ${n(y)}h${n(w)}" stroke="${css(tint(pal.ground, 1.25))}" stroke-width="${n(2 + (y - HORIZON) / 120)}" stroke-linecap="round" opacity=".35"/>`);
+  }
+  return `<rect x="-600" y="${HORIZON - 40}" width="2200" height="1040" fill="url(#groundCam)"/>${streaks.join('')}`;
+}
+function dustMotes(pal, t, seed, count) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const x = ((rnd(seed, i) * 1600 + t * 160 * (0.5 + rnd(seed, i + 3))) % 1600) - 300;
+    const y = 200 + rnd(seed, i + 7) * 700 + Math.sin((t + rnd(seed, i + 9)) * TAU) * 14;
+    out.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(1.5 + rnd(seed, i + 11) * 3)}" fill="${css(tint(pal.ground, 1.5))}" opacity="${n(0.25 + rnd(seed, i + 13) * 0.35)}"/>`);
+  }
+  return out.join('');
+}
+function fireflies(pal, t, seed) {
+  const out = [];
+  for (let i = 0; i < 18; i++) {
+    const x = rnd(seed, i) * 1400 - 200, y = 300 + rnd(seed, i + 2) * 450 + Math.sin((t * 2 + rnd(seed, i + 4)) * TAU) * 20;
+    out.push(`<circle cx="${n(x)}" cy="${n(y)}" r="3" fill="${css(pal.glow)}" opacity="${n(0.3 + 0.5 * Math.abs(Math.sin((t * 3 + rnd(seed, i + 6)) * TAU)))}"/>`);
+  }
+  return out.join('');
+}
+function starfield(t, seed, count, pal) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const x = rnd(seed, i) * 1600 - 300, y = rnd(seed, i + 500) * 1600 - 300;
+    out.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(0.8 + rnd(seed, i + 900) * 2.6)}" fill="#fff" opacity="${n(0.3 + 0.7 * Math.abs(Math.sin((t * 2 + rnd(seed, i + 77)) * TAU)))}"/>`);
+  }
+  return out.join('');
+}
+
+// ---------------------------------------------------- scene-scale effects
+function realm(ev, u, t, centre, seed) {
+  // Manually clipped to the expanding circle (resvg can panic on clipPath with
+  // fully-clipped children, which would kill a whole render batch).
+  const r = 40 + ease(Math.min(1, u * 1.6)) * 1500;
+  const hue = ev.hue ?? 230;
+  const inside = (x, y, pad = 0) => Math.hypot(x - centre.x, y - centre.y) < r - pad;
+  const out = [`<circle cx="${n(centre.x)}" cy="${n(centre.y)}" r="${n(r)}" fill="${css(hsl(hue, 70, 5))}"/>`,
+    `<circle cx="${n(centre.x)}" cy="${n(centre.y)}" r="${n(Math.min(r, 700))}" fill="url(#realm-core)"/>`];
+  for (let i = 0; i < 240; i++) {
+    const x = rnd(seed, i) * 1800 - 400, y = rnd(seed, i + 500) * 1800 - 400;
+    if (!inside(x, y, 3)) continue;
+    out.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(0.8 + rnd(seed, i + 900) * 2.6)}" fill="#fff" opacity="${n(0.3 + 0.7 * Math.abs(Math.sin((t * 2 + rnd(seed, i + 77)) * TAU)))}"/>`);
+  }
+  for (let a = 0; a < 4; a++) {
+    const pts = [];
+    for (let i = 0; i < 40; i++) {
+      const ang = a * (TAU / 4) + i * 0.16 + t * TAU * 0.25, rr = i * 22;
+      const x = centre.x + Math.cos(ang) * rr, y = centre.y + Math.sin(ang) * rr * 0.6;
+      if (!inside(x, y, 6)) break;
+      pts.push(`${n(x)},${n(y)}`);
+    }
+    if (pts.length > 1) out.push(`<polyline points="${pts.join(' ')}" fill="none" stroke="${css(hsl(hue + 20 * a, 80, 70))}" stroke-width="${10 - a}" opacity=".35" stroke-linecap="round"/>`);
+  }
+  for (let i = 0; i < 7; i++) {
+    const rr = 1 + ((t * 0.6 + i / 7) % 1) * 900;
+    if (rr < r - 4) out.push(`<circle cx="${n(centre.x)}" cy="${n(centre.y)}" r="${n(rr)}" fill="none" stroke="${css(hsl(hue + 40, 90, 75))}" stroke-width="2" opacity="${n(0.5 * (1 - rr / 900))}"/>`);
+  }
+  out.push(`<circle cx="${n(centre.x)}" cy="${n(centre.y)}" r="${n(r)}" fill="none" stroke="#fff" stroke-width="${n(Math.max(2, 14 * (1 - u)))}" opacity=".85"/>`);
+  return out.join('');
+}
+
+function redMoon(u, t, ev) {
+  const o = Math.min(1, u * 5, (1 - u) * 5);
+  const hue = ev.hue ?? 356;
+  const clouds = [];
+  for (let i = 0; i < 6; i++) {
+    const y = 120 + i * 70, x = ((i * 230 + t * 200 * (i % 2 ? 1 : -1)) % 1600) - 300;
+    clouds.push(`<ellipse cx="${n(x)}" cy="${y}" rx="${220 + i * 20}" ry="22" fill="#000" opacity=".35"/>`);
+  }
+  return `<g opacity="${n(o)}">
+    <rect x="-600" y="-600" width="2200" height="2200" fill="${css(hsl(hue, 85, 30))}" style="mix-blend-mode:multiply"/>
+    <rect x="-600" y="-600" width="2200" height="${HORIZON + 600}" fill="${css(hsl(hue, 80, 24))}" opacity=".85"/>
+    <circle cx="500" cy="300" r="230" fill="${css(hsl(hue, 90, 52))}"/>
+    <circle cx="500" cy="300" r="230" fill="none" stroke="#000" stroke-width="10" opacity=".4"/>
+    <circle cx="500" cy="300" r="330" fill="${css(hsl(hue, 90, 50))}" opacity=".18"/>
+    ${clouds.join('')}
+    <rect x="-600" y="${HORIZON}" width="2200" height="1000" fill="#000" opacity=".55"/>
+  </g>`;
+}
+
+function slashStorm(u, t, seed, ev) {
+  const out = [];
+  const count = ev.count ?? 16;
+  const frame = Math.floor(t * 48);
+  for (let i = 0; i < count; i++) {
+    const born = rnd(seed, i) * 0.85;
+    const age = (u - born) * 6;
+    if (age < 0 || age > 1) continue;
+    const cx = rnd(seed, i + 40) * 1000, cy = 100 + rnd(seed, i + 80) * 780;
+    const ang = (rnd(seed, i + 120) - 0.5) * 1.4 + (i % 2 ? 0.6 : -0.6);
+    const L = 260 + rnd(seed, i + 160) * 420;
+    const d = v(Math.cos(ang), Math.sin(ang));
+    const a = sub(v(cx, cy), mul(d, L / 2)), b = add(a, mul(d, L * Math.min(1, age * 3)));
+    const w = 10 * (1 - age);
+    out.push(`<path d="M${n(a.x)} ${n(a.y)}L${n(b.x)} ${n(b.y)}" stroke="${css(hsl(ev.hue ?? 0, 90, 50))}" stroke-width="${n(w * 2.4)}" stroke-linecap="round" opacity="${n(0.6 * (1 - age))}"/>
+      <path d="M${n(a.x)} ${n(a.y)}L${n(b.x)} ${n(b.y)}" stroke="#fff" stroke-width="${n(w)}" stroke-linecap="round" opacity="${n(1 - age)}"/>`);
+  }
+  if (frame % 6 === 0 && u > 0.1) out.push(`<rect x="-600" y="-600" width="2200" height="2200" fill="${css(hsl(ev.hue ?? 0, 90, 50))}" opacity=".08"/>`);
+  return out.join('');
+}
+
+function explosion(c, u, size, hue, seed) {
+  const r = (60 + 260 * Math.pow(u, 0.45)) * size;
+  const o = 1 - Math.pow(u, 1.8);
+  const puffs = [];
+  for (let i = 0; i < 9; i++) {
+    const a = rnd(seed, i) * TAU, d = r * (0.5 + rnd(seed, i + 9) * 0.6);
+    puffs.push(`<circle cx="${n(c.x + Math.cos(a) * d)}" cy="${n(c.y + Math.sin(a) * d * 0.8)}" r="${n(r * (0.35 + rnd(seed, i + 18) * 0.25))}" fill="${css(hsl(hue - 10, 30, 22))}" opacity="${n(0.55 * o)}"/>`);
+  }
+  return `${puffs.join('')}
+    <circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r)}" fill="${css(hsl(hue, 95, 52))}" opacity="${n(0.85 * o)}"/>
+    <circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r * 0.66)}" fill="${css(hsl(hue + 20, 100, 64))}" opacity="${n(o)}"/>
+    <circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r * 0.36)}" fill="#fff8e0" opacity="${n(o)}"/>
+    <circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r * 1.35)}" fill="none" stroke="#fff" stroke-width="${n(8 * o)}" opacity="${n(o * 0.7)}"/>`;
+}
+
+function nuke(c, u, hue, seed) {
+  // 0..0.45 implode: sphere shrinks, particles pulled in; 0.45..1 detonation.
+  if (u < 0.45) {
+    const k = u / 0.45;
+    const r = 240 * (1 - k) + 30;
+    const parts = [];
+    for (let i = 0; i < 40; i++) {
+      const a = rnd(seed, i) * TAU, d = (1 - ((k * 2 + rnd(seed, i + 3)) % 1)) * 600;
+      parts.push(`<path d="M${n(c.x + Math.cos(a) * d)} ${n(c.y + Math.sin(a) * d)}L${n(c.x + Math.cos(a) * (d + 50))} ${n(c.y + Math.sin(a) * (d + 50))}" stroke="${css(hsl(hue, 90, 75))}" stroke-width="3" opacity=".8"/>`);
+    }
+    return `<rect x="-600" y="-600" width="2200" height="2200" fill="#000" opacity="${n(0.55 * k)}"/>${parts.join('')}
+      <circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r * 1.6)}" fill="${css(hsl(hue, 90, 50))}" opacity=".35" filter="url(#glow-soft)"/>
+      <circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r)}" fill="${css(hsl(hue, 85, 38))}" stroke="${css(hsl(hue + 20, 100, 80))}" stroke-width="6"/>
+      <circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r * 0.4)}" fill="#fff"/>`;
+  }
+  const k = (u - 0.45) / 0.55;
+  const r = 30 + 1500 * Math.pow(k, 0.5);
+  const o = 1 - Math.pow(k, 2);
+  return `<circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r)}" fill="${css(hsl(hue, 90, 60))}" opacity="${n(0.9 * o)}"/>
+    <circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r * 0.72)}" fill="${css(hsl(hue + 30, 100, 82))}" opacity="${n(o)}"/>
+    <circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r * 0.42)}" fill="#fff" opacity="${n(o)}"/>
+    <ellipse cx="${n(c.x)}" cy="${GROUND}" rx="${n(r * 1.2)}" ry="${n(r * 0.16)}" fill="none" stroke="#fff" stroke-width="${n(14 * o)}" opacity="${n(o)}"/>`;
+}
+
+function decay(c, u, seed) {
+  const out = [];
+  for (let b = 0; b < 7; b++) {
+    let x = c.x, y = GROUND + 2;
+    const dir = (b - 3) / 3;
+    const pts = [[x, y]];
+    const steps = Math.floor(2 + u * 14);
+    for (let i = 0; i < steps; i++) {
+      x += dir * 50 + (rnd(seed, b * 40 + i) - 0.5) * 50;
+      y += (rnd(seed, b * 40 + i + 20) - 0.3) * 14;
+      pts.push([x, y]);
+    }
+    out.push(`<polyline points="${pts.map(([a, bb]) => `${n(a)},${n(bb)}`).join(' ')}" fill="none" stroke="#120c08" stroke-width="${n(5 - b * 0.3)}" stroke-linejoin="round"/>`);
+  }
+  for (let i = 0; i < 22; i++) {
+    const x = c.x + (rnd(seed, i + 300) - 0.5) * 700 * u, y = GROUND - rnd(seed, i + 330) * 260 * u;
+    out.push(`<rect x="${n(x)}" y="${n(y)}" width="${n(5 + rnd(seed, i) * 9)}" height="${n(5 + rnd(seed, i + 1) * 9)}" fill="#5a4c40" opacity="${n(1 - u * 0.6)}" transform="rotate(${n(rnd(seed, i + 2) * 90)} ${n(x)} ${n(y)})"/>`);
+  }
+  return out.join('');
+}
+
+function bodyLightning(J, u, t, seed, hue) {
+  const frame = Math.floor(t * 48);
+  const out = [];
+  const anchors = ['neck', 'pelvis', 'handF', 'handB', 'kneeF', 'kneeB', 'elbowF', 'ankleF'];
+  for (let i = 0; i < 6; i++) {
+    const s = seed + frame * 31 + i * 7;
+    const a = J[anchors[Math.floor(rnd(s, 1) * anchors.length)]];
+    let x = a.x, y = a.y;
+    const pts = [[x, y]];
+    for (let k = 0; k < 5; k++) { x += (rnd(s, k + 2) - 0.5) * 60; y += (rnd(s, k + 9) - 0.5) * 60; pts.push([x, y]); }
+    const d = `M${pts.map(([p, q]) => `${n(p)} ${n(q)}`).join('L')}`;
+    out.push(`<path d="${d}" stroke="${css(hsl(hue, 100, 60))}" stroke-width="7" fill="none" opacity=".5" stroke-linejoin="round"/><path d="${d}" stroke="#fff" stroke-width="2.5" fill="none" stroke-linejoin="round"/>`);
+  }
+  return out.join('');
+}
+
+function soundRings(c, u, hue) {
+  const out = [];
+  for (let i = 0; i < 4; i++) {
+    const k = (u * 1.6 - i * 0.18);
+    if (k <= 0 || k >= 1) continue;
+    out.push(`<circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(30 + k * 320)}" fill="none" stroke="${css(hsl(hue, 90, 65))}" stroke-width="${n(14 * (1 - k))}" opacity="${n(1 - k)}"/>`);
+  }
+  return out.join('');
+}
+
+function ribbonPath(pts, w0, w1) {
+  if (pts.length < 2) return '';
+  const L = [], R = [];
+  pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const d = norm(sub(b, a)), w = w0 + (w1 - w0) * (i / (pts.length - 1));
+    L.push(add(p, v(-d.y * w, d.x * w))); R.push(add(p, v(d.y * w, -d.x * w)));
+  });
+  return `M${L.map((p) => `${n(p.x)} ${n(p.y)}`).join('L')}L${R.reverse().map((p) => `${n(p.x)} ${n(p.y)}`).join('L')}Z`;
+}
+
+// --------------------------------------------------------------- renderer
+function interpCamera(keys, t) {
+  if (!keys?.length) return { x: 500, y: 520, z: 1 };
+  let i = 0;
+  while (i < keys.length - 2 && keys[i + 1].t <= t) i++;
+  const a = keys[i], b = keys[i + 1] ?? a;
+  const u = b === a ? 0 : ease(Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))));
+  return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z, b.z, u), r: lerp(a.r ?? 0, b.r ?? 0, u) };
+}
+
+function placeJ(J, actor) {
+  const dir = actor.dir ?? 1, ax = actor.x ?? 500, BASE = 430;
+  const T = (p) => v(ax + dir * (p.x - BASE), p.y);
+  const out = {};
+  for (const [k, val] of Object.entries(J)) out[k] = val && typeof val === 'object' && 'x' in val ? T(val) : val;
+  return out;
+}
+
+/**
+ * Render one frame of a scene.
+ * @param {object} scene  scene definition (see scenes.js) with variant applied
+ * @param {object} opts   { t, size, seed }
+ */
+export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1 } = {}) {
+  const phase = ((t % 1) + 1) % 1;
+  const pal = scene.palette;
+  const arena = (ARENAS[scene.arena] ?? ARENAS.wasteland)(pal, phase, seed);
+
+  // Resolve every actor at t (and a little earlier for velocity / smears).
+  const actors = scene.actors.map((a) => {
+    const sk = stickSkeleton(a.scale ?? 1);
+    const clip = { keys: a.keys };
+    const solveAt = (tt) => {
+      const pose = poseAt(clip, tt);
+      return { pose, J: solvePose(pose, sk) };
+    };
+    return { a, sk, solveAt };
+  });
+  const jointOf = (ai, name, tt) => {
+    const act = actors[ai];
+    const { J, pose } = act.solveAt(tt);
+    let local;
+    if (name === 'tip' || name === 'tipF') {
+      const st = act.a.style;
+      const hand = st.oneArm === 'F' ? J.handB : st.twoHand ? lerpV(J.handF, J.handB, 0.5) : J.handF;
+      const ang = ((pose.katana ?? -60) * Math.PI) / 180;
+      const L = st.weapon === 'cleaver' ? 230 : 226;
+      local = add(hand, v(Math.cos(ang) * L, Math.sin(ang) * L));
+    } else local = stickJoint(J, act.sk, name);
+    return placeJ({ p: local }, act.a).p;
+  };
+
+  // Effects (world space) - collected per layer.
+  const back = [], front = [], top = [], under = [];
+  let shake = v(0, 0);
+  const glowBy = new Map();
+  (scene.fx ?? []).forEach((ev, idx) => {
+    const u = win(phase, ev);
+    if (u == null) return;
+    const es = seed + idx * 1013;
+    const ai = ev.actor ?? 0;
+    const hue = ev.hue ?? scene.actors[ai]?.style?.auraHue ?? 200;
+    const p = { uid: 's', aura: { core: hsl(hue, 92, 66), halo: hsl(hue + 18, 88, 52), spark: hsl(hue - 12, 96, 76) } };
+    const at = ev.joint ? jointOf(ai, ev.joint, ev.at ?? phase) : null;
+    switch (ev.type) {
+      case 'realm': under.push(realm(ev, u, phase, at ?? v(500, 500), es)); break;
+      case 'redmoon': under.push(redMoon(u, phase, ev)); break;
+      case 'slashstorm': front.push(slashStorm(u, phase, es, ev)); break;
+      case 'explosion': front.push(explosion(at, u, ev.size ?? 1, hue, es)); break;
+      case 'nuke': top.push(nuke(at ?? v(500, 500), u, hue, es)); break;
+      case 'decay': back.push(decay(at, u, es)); break;
+      case 'lightning': {
+        const { J } = actors[ai].solveAt(phase);
+        front.push(bodyLightning(placeJ(J, actors[ai].a), u, phase, es, hue));
+        break;
+      }
+      case 'rings': front.push(soundRings(at, u, hue)); break;
+      case 'glow': glowBy.set(ai, Math.max(glowBy.get(ai) ?? 0, Math.sin(Math.PI * Math.min(1, u)))); break;
+      case 'tint': top.push(`<rect x="-600" y="-600" width="2200" height="2200" fill="${css(hsl(hue, ev.sat ?? 80, ev.light ?? 40))}" opacity="${n((ev.amount ?? 0.3) * Math.sin(Math.PI * u))}"/>`); break;
+      case 'ribbon': case 'wind': {
+        const pts = [];
+        const span = ev.span ?? 0.16;
+        for (let i = 0; i <= 14; i++) pts.push(jointOf(ai, ev.joint, Math.max(ev.from, phase - span + (span * i) / 14)));
+        const o = Math.sin(Math.PI * Math.min(1, u * 1.15));
+        if (ev.type === 'ribbon') {
+          front.push(`<path d="${ribbonPath(pts, 2, 46)}" fill="${css(hsl(hue, 85, 45))}" opacity="${n(o * 0.75)}"/><path d="${ribbonPath(pts, 1, 26)}" fill="${css(hsl(hue, 90, 70))}" opacity="${n(o * 0.9)}"/><path d="${ribbonPath(pts, 0.5, 8)}" fill="#fff" opacity="${n(o)}"/>`);
+        } else {
+          for (let k = 0; k < 3; k++) {
+            const off = pts.map((q, i) => add(q, v(0, (k - 1) * 26 * (i / pts.length))));
+            front.push(`<path d="${ribbonPath(off, 0.5, 10 - k * 2)}" fill="${css(hsl(hue, 60, 85))}" opacity="${n(o * (0.8 - k * 0.2))}"/>`);
+          }
+        }
+        break;
+      }
+      case 'afterimage': break; // handled per actor below
+      default: {
+        // Reuse the single-character effect library for everything else.
+        const { J } = actors[ai].solveAt(phase);
+        const fx = renderFx({
+          p, action: { fx: [ev] }, t: phase, seed: es, J: placeJ(J, actors[ai].a),
+          jointAt: (name, tt) => jointOf(ai, name === 'hands' ? 'hands' : name, tt),
+        });
+        back.push(fx.back); front.push(fx.front); top.push(fx.top);
+        shake = add(shake, fx.shake);
+      }
+    }
+  });
+
+  // Actors.
+  const figures = actors.map((act, ai) => {
+    const { a } = act;
+    const { pose, J } = act.solveAt(phase);
+    const prev = act.solveAt(phase - 0.012).J;
+    const velLocal = v((J.pelvis.x - prev.pelvis.x) * 9 + (J.neck.x - prev.neck.x) * 3, (J.pelvis.y - prev.pelvis.y) * 6);
+    const face = { ...(pose.face ?? {}), t: phase };
+    const glow = Math.max(glowBy.get(ai) ?? 0, pose.glow ?? 0);
+    if (glow) face.glow = Math.max(face.glow ?? 0, glow);
+    const st = { ...a.style, ...(pose.style ?? {}) };
+    const transform = `translate(${n(a.x ?? 500)} 0) scale(${a.dir ?? 1} 1) translate(-430 0)`;
+    const draw = (J2, prevJ, extra = {}) => drawStick({ st: { ...st, ...extra }, sk: act.sk, J: J2, prevJ, pose, vel: velLocal, t: phase, face, glow });
+    const parts = [];
+    // Shadow.
+    const hgt = GROUND - Math.max(J.ankleF.y, J.ankleB.y);
+    parts.push(`<ellipse cx="${n(J.pelvis.x)}" cy="${GROUND + 4}" rx="${n(Math.max(36, 96 - hgt * 0.2) * act.sk.s)}" ry="${n(12 * act.sk.s)}" fill="#000" opacity="${n(Math.max(0.1, 0.35 - hgt * 0.001))}"/>`);
+    // Afterimages.
+    for (const ev of scene.fx ?? []) {
+      if (ev.type !== 'afterimage' || (ev.actor ?? 0) !== ai || win(phase, ev) == null) continue;
+      for (let k = 4; k >= 1; k--) {
+        const g = act.solveAt(phase - k * 0.022).J;
+        parts.push(`<g opacity="${n(0.32 - k * 0.06)}">${drawStick({ st: { ...st, color: tint(st.color, 1.2), coat: null, cape: null, scarf: null }, sk: act.sk, J: g, prevJ: null, pose, vel: v(0, 0), t: phase, face: {} })}</g>`);
+      }
+    }
+    // Clear-sight / transparency: glowing outline copy + see-through body.
+    if (pose.xray) {
+      const col = css(hsl(st.auraHue ?? 180, 90, 70));
+      parts.push(`<g opacity="${n(0.7 * pose.xray)}" filter="url(#glow-soft)">${draw(J, null, { color: hsl(st.auraHue ?? 180, 90, 70), coat: null, cape: null, scarf: null })}</g>`);
+      parts.push(`<g opacity="${n(1 - 0.55 * pose.xray)}">${draw(J, prev)}</g>`);
+      parts.push(`<g fill="none" stroke="${col}" stroke-width="3" opacity="${n(pose.xray)}"><path d="M${n(J.pelvis.x)} ${n(J.pelvis.y)}L${n(J.neck.x)} ${n(J.neck.y)}"/><circle cx="${n(J.neck.x)}" cy="${n(J.neck.y + 60)}" r="10"/></g>`);
+    } else {
+      // Element glow around a powered-up body.
+      if (glow > 0.05 && st.auraHue != null) {
+        parts.push(`<g opacity="${n(0.55 * glow)}" filter="url(#glow-big)">${draw(J, null, { color: hsl(st.auraHue, 95, 60), coat: null, cape: null, scarf: null })}</g>`);
+      }
+      parts.push(draw(J, prev));
+    }
+    return { z: a.z ?? ai, svg: `<g transform="${transform}">${parts.join('')}</g>` };
+  }).sort((x, y) => x.z - y.z).map((f) => f.svg);
+
+  // Camera. Variant 2 editions mirror the whole picture.
+  const mirror = scene.mirror ? 'translate(1000 0) scale(-1 1)' : '';
+  const cam = interpCamera(scene.camera, phase);
+  const sx = shake.x, sy = shake.y;
+  const camT = `translate(${n(500 + sx)} ${n(500 + sy)}) rotate(${n(cam.r ?? 0)}) scale(${n(cam.z)}) translate(${n(-cam.x)} ${n(-cam.y)})`;
+  const farT = `translate(${n(500 + sx * 0.5)} ${n(500 + sy * 0.5)}) scale(${n(1 + (cam.z - 1) * 0.35)}) translate(${n(-(500 + (cam.x - 500) * 0.3))} ${n(-(520 + (cam.y - 520) * 0.3))})`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${W} ${H}">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(pal.sky0)}"/><stop offset=".7" stop-color="${css(pal.sky1)}"/><stop offset="1" stop-color="${css(pal.sky2 ?? pal.sky1)}"/></linearGradient>
+  <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(tint(pal.ground, 1.15))}"/><stop offset="1" stop-color="${css(shade(pal.ground, 1.9))}"/></linearGradient>
+  <linearGradient id="groundCam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(tint(pal.ground, 1.15))}" stop-opacity="0"/><stop offset=".05" stop-color="${css(tint(pal.ground, 1.15))}"/><stop offset="1" stop-color="${css(shade(pal.ground, 1.9))}"/></linearGradient>
+  <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(pal.haze ?? pal.sky2 ?? pal.sky1)}" stop-opacity="0"/><stop offset=".8" stop-color="${css(pal.haze ?? pal.sky2 ?? pal.sky1)}" stop-opacity=".75"/><stop offset="1" stop-color="${css(pal.haze ?? pal.sky2 ?? pal.sky1)}" stop-opacity="0"/></linearGradient>
+  <radialGradient id="vig" cx=".5" cy=".5" r=".72"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+  <radialGradient id="realm-core" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".2" stop-color="${css(hsl(230, 90, 70))}" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <filter id="glow-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="glow-big" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+  ${fxDefs({ uid: 's', aura: { core: hsl(scene.actors[0].style.auraHue ?? 200, 92, 66), halo: hsl((scene.actors[0].style.auraHue ?? 200) + 18, 88, 52), spark: hsl((scene.actors[0].style.auraHue ?? 200) - 12, 96, 76) } }, 's')}
+</defs>
+<rect width="${W}" height="${H}" fill="${css(pal.sky0)}"/>
+<g transform="${mirror}"><g transform="${farT}">${arena.sky}${arena.far}</g>
+<g transform="${camT}">
+  ${arena.ground}
+  ${under.join('')}
+  ${back.join('')}
+  ${figures.join('')}
+  ${front.join('')}
+</g>
+<g transform="translate(${n(sx)} ${n(sy)})">${top.join('')}</g></g>
+<rect width="${W}" height="${H}" fill="${css(pal.grade ?? hsl(0, 0, 0))}" opacity="${n(pal.gradeA ?? 0)}"/>
+<rect width="${W}" height="${H}" fill="url(#vig)"/>
+</svg>`;
+}
