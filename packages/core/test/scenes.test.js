@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { SCENES, SCENE_IDS, sceneVariant } from '../src/art/scenes.js';
 import { renderSceneSVG } from '../src/art/sceneRender.js';
 import { rasterize, sanitizeSvg } from '../src/render/raster.js';
-import { poseAt } from '../src/art/actions.js';
+import { poseAtSmooth } from '../src/art/actions.js';
+import { hitStopWarp } from '../src/art/sceneRender.js';
 import { checkLicensed } from '../src/index.js';
 
 test('11 scenes x 2 editions, every scene loops cleanly', () => {
@@ -13,7 +14,7 @@ test('11 scenes x 2 editions, every scene loops cleanly', () => {
     assert.ok(sc.frames >= 48 && sc.fps === 24, `${id} timing`);
     for (const a of sc.actors) {
       assert.equal(a.keys[0].t, 0); assert.equal(a.keys.at(-1).t, 1);
-      const p0 = poseAt({ keys: a.keys }, 0), p1 = poseAt({ keys: a.keys }, 0.99999);
+      const p0 = poseAtSmooth({ keys: a.keys }, 0), p1 = poseAtSmooth({ keys: a.keys }, 0.99999);
       p0.root.forEach((x, i) => assert.ok(Math.abs(x - p1.root[i]) < 2, `${id}/${a.name} root pops at loop`));
     }
     assert.equal(sc.camera[0].t, 0); assert.equal(sc.camera.at(-1).t, 1);
@@ -49,5 +50,19 @@ test('no fighter name trips the licensed-name guard', () => {
   for (const id of SCENE_IDS) for (const a of SCENES[id].actors) {
     const hit = checkLicensed(a.name);
     assert.ok(!hit || !hit.licensed, `${a.name} flagged as licensed`);
+  }
+});
+
+test('spline motion never sinks feet below ground and hit-stop keeps loops fixed', () => {
+  for (const id of SCENE_IDS) {
+    const sc = sceneVariant(id, 1);
+    const w = hitStopWarp(sc);
+    assert.ok(Math.abs(w(0)) < 1e-6 && Math.abs(w(1) - 1) < 1e-6, `${id} warp endpoints`);
+    let prev = -1;
+    for (let i = 0; i <= 96; i++) { const c = w(i / 96); assert.ok(c >= prev - 1e-9, `${id} warp not monotonic`); prev = c; }
+    for (const a of sc.actors) for (let i = 0; i < 96; i++) {
+      const p = poseAtSmooth({ keys: a.keys }, i / 96);
+      assert.ok(p.fF[1] >= 0 && p.fB[1] >= 0, `${id}/${a.name} foot below ground`);
+    }
   }
 });

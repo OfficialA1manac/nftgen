@@ -32,7 +32,7 @@ export function sanitizeSvg(svg) {
   return out;
 }
 
-export function rasterize(svg, size = 1024) {
+export function rasterize(svg, size = 1024, { png = true } = {}) {
   svg = sanitizeSvg(svg);
   const resvg = new Resvg(svg, {
     fitTo: { mode: 'width', value: size },
@@ -47,7 +47,8 @@ export function rasterize(svg, size = 1024) {
   });
   const img = resvg.render();
   return {
-    png: img.asPng(),
+    // PNG encoding is skipped for video frames (raw RGBA goes straight to ffmpeg).
+    png: png ? img.asPng() : null,
     rgba: Buffer.from(img.pixels),
     width: img.width,
     height: img.height,

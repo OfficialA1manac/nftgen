@@ -8,7 +8,7 @@
 import { n } from './geometry.js';
 import { css, hsl, shade, tint } from '../util/color.js';
 import { solvePose, vec } from './rig.js';
-import { poseAt } from './actions.js';
+import { poseAtSmooth } from './actions.js';
 import { drawStick, stickSkeleton, stickJoint, GROUND } from './stick.js';
 import { renderFx, fxDefs, window as win } from './fx.js';
 
@@ -29,16 +29,25 @@ const lerp = (a, b, u) => a + (b - a) * u;
 // ------------------------------------------------------------------ arenas
 // Each arena returns { sky, far, ground } SVG; `far` is parallaxed by the camera.
 const ARENAS = {
-  wasteland(pal, t, seed) {
-    const far = [];
-    for (let i = 0; i < 9; i++) {
-      const x = -300 + i * 190 + rnd(seed, i) * 80, w = 60 + rnd(seed, i + 9) * 90, h = 70 + rnd(seed, i + 20) * 170;
-      far.push(`<path d="M${n(x)} ${HORIZON + 4}L${n(x + w * 0.2)} ${n(HORIZON - h)}L${n(x + w * 0.45)} ${n(HORIZON - h * 0.8)}L${n(x + w * 0.7)} ${n(HORIZON - h * 1.05)}L${n(x + w)} ${HORIZON + 4}Z" fill="${css(pal.far)}"/>`);
-    }
+  // Green highlands - the painted look of the reference fights.
+  highlands(pal, t, seed) {
     return {
-      sky: skyGrad(pal),
-      far: far.join('') + haze(pal),
-      ground: groundPlane(pal, t, seed) + dustMotes(pal, t, seed, 30),
+      sky: skyGrad(pal) + clouds(pal, t, seed, 6, 60, 360) + windStreaks(t, seed + 5, 9, pal.cloud ?? hsl(0, 0, 100), 0.5),
+      far: range(seed + 1, { baseY: HORIZON - 40, amp: 360, peaks: 6, lit: pal.farLit, mid: pal.far, dark: pal.farDark, rim: pal.cloud })
+        + range(seed + 2, { baseY: HORIZON + 10, amp: 200, peaks: 8, lit: pal.midLit, mid: pal.mid, dark: pal.midDark, sharp: 0.8 })
+        + haze(pal),
+      ground: paintedGround(pal, t, seed),
+      front: foregroundRocks(pal, seed),
+    };
+  },
+  wasteland(pal, t, seed) {
+    return {
+      sky: skyGrad(pal) + clouds(pal, t, seed, 4, 80, 300) + windStreaks(t, seed + 5, 6, pal.cloud ?? hsl(30, 40, 90), 0.35),
+      far: range(seed + 1, { baseY: HORIZON - 20, amp: 300, peaks: 5, lit: pal.farLit, mid: pal.far, dark: pal.farDark, sharp: 0.3 })
+        + range(seed + 2, { baseY: HORIZON + 10, amp: 160, peaks: 9, lit: pal.midLit, mid: pal.mid, dark: pal.midDark, sharp: 0.9 })
+        + haze(pal),
+      ground: paintedGround(pal, t, seed) + dustMotes(pal, t, seed, 26),
+      front: foregroundRocks(pal, seed),
     };
   },
   city(pal, t, seed) {
@@ -46,46 +55,148 @@ const ARENAS = {
     for (let i = 0; i < 16; i++) {
       const x = -320 + i * 110, w = 70 + rnd(seed, i) * 60, h = 120 + rnd(seed, i + 5) * 300;
       const broken = rnd(seed, i + 40) > 0.5;
-      far.push(`<path d="M${n(x)} ${HORIZON + 4}V${n(HORIZON - h)}${broken ? `L${n(x + w * 0.4)} ${n(HORIZON - h + 40)}L${n(x + w * 0.7)} ${n(HORIZON - h + 10)}` : ''}H${n(x + w)}V${HORIZON + 4}Z" fill="${css(pal.far)}"/>`);
+      const top = broken ? `L${n(x + w * 0.4)} ${n(HORIZON - h + 40)}L${n(x + w * 0.7)} ${n(HORIZON - h + 10)}` : '';
+      far.push(`<path d="M${n(x)} ${HORIZON + 4}V${n(HORIZON - h)}${top}H${n(x + w)}V${HORIZON + 4}Z" fill="${css(pal.far)}"/>`);
+      // Cel light: lit left face strip.
+      far.push(`<path d="M${n(x)} ${HORIZON + 4}V${n(HORIZON - h)}H${n(x + w * 0.28)}V${HORIZON + 4}Z" fill="${css(pal.farLit ?? tint(pal.far, 1.3))}"/>`);
       for (let k = 0; k < 6; k++) {
         if (rnd(seed, i * 13 + k) > 0.45) continue;
-        far.push(`<rect x="${n(x + 10 + (k % 3) * 20)}" y="${n(HORIZON - h + 40 + Math.floor(k / 3) * 46)}" width="8" height="14" fill="${css(pal.windows ?? pal.glow)}" opacity=".55"/>`);
+        far.push(`<rect x="${n(x + 12 + (k % 3) * 20)}" y="${n(HORIZON - h + 40 + Math.floor(k / 3) * 46)}" width="8" height="14" fill="${css(pal.windows ?? pal.glow)}" opacity=".6"/>`);
       }
     }
     for (let i = 0; i < 4; i++) {
       const x = -100 + i * 380 + rnd(seed, i + 70) * 100;
       far.push(`<path d="M${n(x)} ${HORIZON}C${n(x - 40)} ${HORIZON - 200} ${n(x + 60)} ${HORIZON - 300} ${n(x + 10 + Math.sin(t * TAU + i) * 20)} ${HORIZON - 520}" stroke="${css(pal.smoke ?? pal.far)}" stroke-width="${70 + i * 10}" stroke-linecap="round" fill="none" opacity=".35"/>`);
     }
-    return { sky: skyGrad(pal), far: far.join('') + haze(pal), ground: groundPlane(pal, t, seed) + dustMotes(pal, t, seed, 24) };
+    return {
+      sky: skyGrad(pal) + clouds({ ...pal, cloud: pal.cloudLit ?? tint(pal.sky2, 1.25), cloudShade: pal.sky1 }, t, seed, 4, 60, 300),
+      far: range(seed + 4, { baseY: HORIZON - 60, amp: 220, peaks: 5, lit: pal.farLit ?? tint(pal.far, 1.4), mid: tint(pal.far, 1.15), dark: pal.far, sharp: 0.4 }) + far.join('') + haze(pal),
+      ground: paintedGround(pal, t, seed) + dustMotes(pal, t, seed, 24),
+      front: foregroundRocks(pal, seed),
+    };
   },
   forest(pal, t, seed) {
     const far = [`<circle cx="760" cy="230" r="120" fill="${css(pal.moon ?? hsl(48, 60, 88))}"/><circle cx="760" cy="230" r="200" fill="${css(pal.moon ?? hsl(48, 60, 88))}" opacity=".12"/>`];
+    far.push(range(seed + 3, { baseY: HORIZON - 30, amp: 260, peaks: 5, lit: tint(pal.far, 1.6), mid: tint(pal.far, 1.25), dark: pal.far, sharp: 0.5 }));
     for (let i = 0; i < 14; i++) {
       const x = -300 + i * 120 + rnd(seed, i) * 60, w = 26 + rnd(seed, i + 3) * 30;
       far.push(`<rect x="${n(x)}" y="-300" width="${n(w)}" height="${HORIZON + 310}" fill="${css(pal.far)}"/>`);
+      far.push(`<rect x="${n(x)}" y="-300" width="${n(w * 0.25)}" height="${HORIZON + 310}" fill="${css(pal.moon ?? hsl(48, 60, 88))}" opacity=".12"/>`);
       far.push(`<path d="M${n(x - 90)} ${n(-40 + rnd(seed, i + 8) * 260)}q${n(90 + w / 2)} -80 ${n(180 + w)} 0z" fill="${css(pal.far)}"/>`);
     }
-    return { sky: skyGrad(pal), far: far.join('') + haze(pal) + fireflies(pal, t, seed), ground: groundPlane(pal, t, seed) };
+    return { sky: skyGrad(pal) + clouds({ ...pal, cloud: tint(pal.sky2, 1.3), cloudShade: pal.sky1 }, t, seed, 3, 80, 260), far: far.join('') + haze(pal) + fireflies(pal, t, seed), ground: paintedGround(pal, t, seed), front: foregroundRocks(pal, seed) };
   },
   courtyard(pal, t, seed) {
     const far = [
       `<circle cx="300" cy="420" r="90" fill="${css(pal.sun ?? hsl(30, 90, 70))}"/><circle cx="300" cy="420" r="190" fill="${css(pal.sun ?? hsl(30, 90, 70))}" opacity=".18"/>`,
-      `<path d="M-300 ${HORIZON}L-60 470L120 560L330 420L540 560L760 450L980 580L1300 470V${HORIZON}Z" fill="${css(pal.far)}" opacity=".75"/>`,
+      range(seed + 1, { baseY: HORIZON - 80, amp: 260, peaks: 6, lit: pal.farLit ?? tint(pal.far, 1.35), mid: pal.far, dark: pal.farDark ?? shade(pal.far, 1.3), rim: pal.sun }),
       `<rect x="-300" y="${HORIZON - 70}" width="1600" height="70" fill="${css(shade(pal.ground, 1.5))}"/>`,
     ];
     for (let i = 0; i < 18; i++) far.push(`<rect x="${-300 + i * 92}" y="${HORIZON - 110}" width="12" height="110" fill="${css(shade(pal.ground, 1.8))}"/>`);
     const planks = [];
     for (let i = -12; i <= 12; i++) planks.push(`<path d="M${500 + i * 40} ${HORIZON}L${500 + i * 160} 1300" stroke="#000" stroke-opacity=".18" stroke-width="3"/>`);
     return {
-      sky: skyGrad(pal),
+      sky: skyGrad(pal) + clouds(pal, t, seed, 5, 60, 320) + windStreaks(t, seed + 5, 6, hsl(0, 0, 100), 0.4),
       far: far.join('') + haze(pal),
       ground: `<rect x="-400" y="${HORIZON}" width="1800" height="800" fill="url(#ground)"/>${planks.join('')}` + dustMotes(pal, t, seed, 14),
+      front: '',
     };
   },
   void(pal, t, seed) {
-    return { sky: `<rect x="-600" y="-600" width="2200" height="2200" fill="${css(hsl(250, 60, 4))}"/>${starfield(t, seed, 140, pal)}`, far: '', ground: `<ellipse cx="500" cy="${GROUND + 6}" rx="900" ry="60" fill="${css(pal.glow)}" opacity=".08"/>` };
+    return { sky: `<rect x="-600" y="-600" width="2200" height="2200" fill="${css(hsl(250, 60, 4))}"/>${starfield(t, seed, 140, pal)}`, far: '', ground: `<ellipse cx="500" cy="${GROUND + 6}" rx="900" ry="60" fill="${css(pal.glow)}" opacity=".08"/>`, front: '' };
   },
 };
+
+// ------------------------------------------------- painted (cel-shaded) layers
+/**
+ * A mountain range with flat cel shading: base silhouette, a lit face on the
+ * light side of every peak, a shadow face on the other, and rim highlights.
+ */
+function range(seed, { baseY, amp, peaks, x0 = -500, x1 = 1500, lit, mid, dark, rim = null, sharp = 0.5 }) {
+  const pts = [];
+  const step = (x1 - x0) / peaks;
+  for (let i = 0; i <= peaks; i++) {
+    const px = x0 + i * step + (rnd(seed, i) - 0.5) * step * 0.5;
+    const ph = baseY - amp * (0.45 + rnd(seed, i + 50) * 0.55);
+    const vx = px + step * (0.4 + rnd(seed, i + 90) * 0.2);
+    const vy = baseY - amp * (0.08 + rnd(seed, i + 130) * 0.3 * sharp);
+    pts.push({ px, ph, vx, vy });
+  }
+  const sil = [`M${x0} ${baseY + 400}`];
+  pts.forEach((q, i) => { sil.push(`L${n(q.px)} ${n(q.ph)}`); if (i < pts.length - 1) sil.push(`L${n(q.vx)} ${n(q.vy)}`); });
+  sil.push(`L${x1} ${baseY + 400}Z`);
+  const out = [`<path d="${sil.join('')}" fill="${css(mid)}"/>`];
+  pts.forEach((q, i) => {
+    const vl = i > 0 ? { x: pts[i - 1].vx, y: pts[i - 1].vy } : { x: q.px - step * 0.5, y: baseY };
+    const vr = { x: q.vx, y: q.vy };
+    const crease = { x: q.px + (vr.x - q.px) * 0.18 + (rnd(seed, i + 200) - 0.5) * 20, y: q.ph + (baseY - q.ph) * 0.5 };
+    out.push(`<path d="M${n(vl.x)} ${n(vl.y)}L${n(q.px)} ${n(q.ph)}L${n(crease.x)} ${n(crease.y)}L${n(crease.x - 30)} ${n(baseY + 400)}L${n(vl.x)} ${n(baseY + 400)}Z" fill="${css(lit)}"/>`);
+    out.push(`<path d="M${n(q.px)} ${n(q.ph)}L${n(vr.x)} ${n(vr.y)}L${n(vr.x)} ${n(baseY + 400)}L${n(crease.x - 10)} ${n(baseY + 400)}L${n(crease.x)} ${n(crease.y)}Z" fill="${css(dark)}"/>`);
+    if (rim) out.push(`<path d="M${n(vl.x + (q.px - vl.x) * 0.55)} ${n(vl.y + (q.ph - vl.y) * 0.55)}L${n(q.px)} ${n(q.ph)}L${n(q.px + 10)} ${n(q.ph + 26)}" fill="none" stroke="${css(rim)}" stroke-width="5" stroke-linejoin="round" opacity=".8"/>`);
+  });
+  return out.join('');
+}
+
+/** Cel-shaded cumulus: shadow lobes under lit lobes, flat base. */
+function cloud(x, y, w, seed, lit, shadow) {
+  const lobes = 5 + Math.floor(rnd(seed, 1) * 3);
+  const sh = [], li = [];
+  for (let i = 0; i < lobes; i++) {
+    const cx = x + (i / (lobes - 1) - 0.5) * w;
+    const r = w * (0.16 + rnd(seed, i + 3) * 0.12) * (1 - Math.abs(i / (lobes - 1) - 0.5));
+    sh.push(`<circle cx="${n(cx)}" cy="${n(y)}" r="${n(r + w * 0.05)}"/>`);
+    li.push(`<circle cx="${n(cx - r * 0.18)}" cy="${n(y - r * 0.28)}" r="${n(r)}"/>`);
+  }
+  return `<g fill="${css(shadow)}">${sh.join('')}<rect x="${n(x - w * 0.55)}" y="${n(y - w * 0.02)}" width="${n(w * 1.1)}" height="${n(w * 0.09)}" rx="${n(w * 0.045)}"/></g><g fill="${css(lit)}">${li.join('')}</g>`;
+}
+
+function clouds(pal, t, seed, count, yMin, yMax) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const w = 160 + rnd(seed, i) * 260;
+    const x = ((rnd(seed, i + 10) * 1900 + t * (40 + rnd(seed, i + 20) * 60)) % 1900) - 450;
+    const y = yMin + rnd(seed, i + 30) * (yMax - yMin);
+    out.push(cloud(x, y, w, seed + i * 17, pal.cloud ?? hsl(0, 0, 98), pal.cloudShade ?? tint(pal.sky1, 1.1)));
+  }
+  return out.join('');
+}
+
+/** Long tapered white brush strokes - the wind lines of painted skies. */
+function windStreaks(t, seed, count, col, alpha = 0.55) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const y = 80 + rnd(seed, i) * 520, L = 300 + rnd(seed, i + 5) * 600;
+    const x = ((rnd(seed, i + 9) * 2000 + t * 900 * (0.6 + rnd(seed, i + 11))) % 2200) - 600;
+    const w = 3 + rnd(seed, i + 13) * 7;
+    out.push(`<path d="M${n(x)} ${n(y)}Q${n(x + L / 2)} ${n(y - 12)} ${n(x + L)} ${n(y + 4)}L${n(x + L)} ${n(y + 4 + w * 0.2)}Q${n(x + L / 2)} ${n(y - 12 + w)} ${n(x)} ${n(y + w * 0.3)}Z" fill="${css(col)}" opacity="${n(alpha * (0.4 + rnd(seed, i + 15) * 0.6))}"/>`);
+  }
+  return out.join('');
+}
+
+/** Ground with painted light/shadow patches and grass tufts. */
+function paintedGround(pal, t, seed) {
+  const out = [`<rect x="-600" y="${HORIZON - 40}" width="2200" height="1040" fill="url(#groundCam)"/>`];
+  for (let i = 0; i < 16; i++) {
+    const y = HORIZON + 10 + Math.pow(rnd(seed, i), 1.4) * 400, x = -400 + rnd(seed, i + 3) * 1800;
+    const w = 120 + rnd(seed, i + 6) * 380, h = 10 + (y - HORIZON) * 0.08;
+    const lit = rnd(seed, i + 9) > 0.45;
+    out.push(`<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(w)}" ry="${n(h)}" fill="${css(lit ? tint(pal.ground, 1.22) : shade(pal.ground, 1.3))}" opacity=".7"/>`);
+  }
+  for (let i = 0; i < 26; i++) {
+    const y = HORIZON + 30 + rnd(seed, i + 40) * 380, x = -400 + rnd(seed, i + 41) * 1800, s = 0.6 + (y - HORIZON) / 260;
+    const sway = Math.sin((t * 2 + rnd(seed, i + 43)) * TAU) * 4 * s;
+    out.push(`<path d="M${n(x - 12 * s)} ${n(y)}Q${n(x - 8 * s + sway)} ${n(y - 22 * s)} ${n(x - 2 * s + sway * 1.4)} ${n(y - 34 * s)}Q${n(x)} ${n(y - 14 * s)} ${n(x + 4 * s)} ${n(y)}Q${n(x + 10 * s + sway)} ${n(y - 26 * s)} ${n(x + 16 * s + sway * 1.3)} ${n(y - 30 * s)}Q${n(x + 12 * s)} ${n(y - 10 * s)} ${n(x + 14 * s)} ${n(y)}Z" fill="${css(shade(pal.ground, 1.35))}"/>`);
+  }
+  return out.join('');
+}
+
+/** Foreground framing rocks (in front of everything, strongest parallax). */
+function foregroundRocks(pal, seed) {
+  const col = css(shade(pal.ground, 2.6));
+  const a = `<path d="M-200 1100L-200 860Q-120 800 -40 830L40 790Q110 800 140 880L170 1100Z" fill="${col}"/>`;
+  const b = `<path d="M860 1100L880 900Q930 850 990 880L1080 850Q1160 870 1200 960L1200 1100Z" fill="${col}"/>`;
+  return rnd(seed, 3) > 0.5 ? a + b : a;
+}
 
 function skyGrad() { return `<rect x="-600" y="-600" width="2200" height="${HORIZON + 620}" fill="url(#sky)"/>`; }
 function haze(pal) {
@@ -306,8 +417,8 @@ function interpCamera(keys, t) {
   return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z, b.z, u), r: lerp(a.r ?? 0, b.r ?? 0, u) };
 }
 
-function placeJ(J, actor) {
-  const dir = actor.dir ?? 1, ax = actor.x ?? 500, BASE = 430;
+function placeJ(J, actor, dx = 0) {
+  const dir = actor.dir ?? 1, ax = (actor.x ?? 500) + dx, BASE = 430;
   const T = (p) => v(ax + dir * (p.x - BASE), p.y);
   const out = {};
   for (const [k, val] of Object.entries(J)) out[k] = val && typeof val === 'object' && 'x' in val ? T(val) : val;
@@ -319,8 +430,41 @@ function placeJ(J, actor) {
  * @param {object} scene  scene definition (see scenes.js) with variant applied
  * @param {object} opts   { t, size, seed }
  */
-export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1 } = {}) {
-  const phase = ((t % 1) + 1) % 1;
+/**
+ * Hit-stop: time slows to a near-freeze for ~2 frames at every impact, then
+ * catches up - the beat that makes anime hits land. Built as a monotonic warp
+ * of the loop (g(0)=0, g(1)=1), so loops stay seamless.
+ */
+const warpCache = new WeakMap();
+export function hitStopWarp(scene) {
+  if (warpCache.has(scene)) return warpCache.get(scene);
+  const hits = (scene.fx ?? []).filter((e) => e.type === 'impact').map((e) => e.at);
+  const N = 2000, w = 0.016, depth = 0.85;
+  // Content-time playback rate: ~0.15x right at an impact, 1x elsewhere.
+  // Display time spent per unit content is 1/rate; integrate and normalise,
+  // then invert so each displayed frame maps to the content time to draw.
+  const cum = new Float64Array(N + 1);
+  for (let i = 0; i < N; i++) {
+    const c = (i + 0.5) / N;
+    let slow = 0;
+    for (const a of hits) { let d = Math.abs(c - a); d = Math.min(d, 1 - d); slow = Math.max(slow, Math.max(0, 1 - d / w)); }
+    cum[i + 1] = cum[i] + 1 / (1 - depth * slow * slow * (3 - 2 * slow));
+  }
+  const total = cum[N];
+  const fn = (y) => {
+    const target = y * total;
+    let lo = 0, hi = N;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] < target) lo = m; else hi = m; }
+    const seg = cum[hi] - cum[lo] || 1;
+    return (lo + (target - cum[lo]) / seg) / N;
+  };
+  warpCache.set(scene, fn);
+  return fn;
+}
+
+export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1, warp = true } = {}) {
+  const raw = ((t % 1) + 1) % 1;
+  const phase = warp ? hitStopWarp(scene)(raw) : raw;
   const pal = scene.palette;
   const arena = (ARENAS[scene.arena] ?? ARENAS.wasteland)(pal, phase, seed);
 
@@ -328,12 +472,53 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1 } = {}) {
   const actors = scene.actors.map((a) => {
     const sk = stickSkeleton(a.scale ?? 1);
     const clip = { keys: a.keys };
+    // Follow-through: hands and head trail the body by a fraction of a frame
+    // pair, so motion flows from the hips outward instead of moving rigidly.
+    const LAG = 0.011;
+    const cache = new Map();
     const solveAt = (tt) => {
-      const pose = poseAt(clip, tt);
-      return { pose, J: solvePose(pose, sk) };
+      const key = Math.round((((tt % 1) + 1) % 1) * 1e5);
+      if (cache.has(key)) return cache.get(key);
+      const pose = poseAtSmooth(clip, tt);
+      const lag = poseAtSmooth(clip, tt - LAG);
+      pose.hF = lag.hF; pose.hB = lag.hB; pose.head = lag.head;
+      const r = { pose, J: solvePose(pose, sk) };
+      cache.set(key, r);
+      return r;
     };
     return { a, sk, solveAt };
   });
+  // Personal space: bodies never interpenetrate. Pelvis-to-pelvis distance is
+  // kept above a minimum by pushing both fighters apart (smoothly - it is a
+  // continuous function of their positions); limbs and weapons still connect.
+  const spaceCache = new Map();
+  const shiftAt = (tt) => {
+    const key = Math.round((((tt % 1) + 1) % 1) * 1e5);
+    if (spaceCache.has(key)) return spaceCache.get(key);
+    const xs = actors.map((act) => {
+      const { J } = act.solveAt(tt);
+      const wx = (p) => (act.a.x ?? 500) + (act.a.dir ?? 1) * (p.x - 430);
+      // Body column sampled at pelvis, chest and neck (leaning bodies overlap up top).
+      return { cols: [wx(J.pelvis), wx(lerpV(J.pelvis, J.neck, 0.6)), wx(J.neck)], x: wx(J.pelvis), y: J.pelvis.y, r: 100 * act.sk.s };
+    });
+    const dx = xs.map(() => 0);
+    for (let pass = 0; pass < 4; pass++) {
+      for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) {
+        if (Math.abs(xs[i].y - xs[j].y) > 260) continue;   // one is far above the other
+        const min = xs[i].r + xs[j].r;
+        const s = Math.sign((xs[j].x + dx[j]) - (xs[i].x + dx[i]) || (actors[j].a.x - actors[i].a.x) || 1);
+        // Worst overlap along the body column, measured in the push direction.
+        let worst = 0;
+        for (let k = 0; k < 3; k++) worst = Math.max(worst, min - s * ((xs[j].cols[k] + dx[j]) - (xs[i].cols[k] + dx[i])));
+        if (worst <= 0) continue;
+        const push = worst / 2;
+        dx[i] -= s * push; dx[j] += s * push;
+      }
+    }
+    spaceCache.set(key, dx);
+    return dx;
+  };
+
   const jointOf = (ai, name, tt) => {
     const act = actors[ai];
     const { J, pose } = act.solveAt(tt);
@@ -345,7 +530,7 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1 } = {}) {
       const L = st.weapon === 'cleaver' ? 230 : 226;
       local = add(hand, v(Math.cos(ang) * L, Math.sin(ang) * L));
     } else local = stickJoint(J, act.sk, name);
-    return placeJ({ p: local }, act.a).p;
+    return placeJ({ p: local }, act.a, shiftAt(tt)[ai]).p;
   };
 
   // Effects (world space) - collected per layer.
@@ -369,7 +554,7 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1 } = {}) {
       case 'decay': back.push(decay(at, u, es)); break;
       case 'lightning': {
         const { J } = actors[ai].solveAt(phase);
-        front.push(bodyLightning(placeJ(J, actors[ai].a), u, phase, es, hue));
+        front.push(bodyLightning(placeJ(J, actors[ai].a, shiftAt(phase)[ai]), u, phase, es, hue));
         break;
       }
       case 'rings': front.push(soundRings(at, u, hue)); break;
@@ -395,7 +580,7 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1 } = {}) {
         // Reuse the single-character effect library for everything else.
         const { J } = actors[ai].solveAt(phase);
         const fx = renderFx({
-          p, action: { fx: [ev] }, t: phase, seed: es, J: placeJ(J, actors[ai].a),
+          p, action: { fx: [ev] }, t: phase, seed: es, J: placeJ(J, actors[ai].a, shiftAt(phase)[ai]),
           jointAt: (name, tt) => jointOf(ai, name === 'hands' ? 'hands' : name, tt),
         });
         back.push(fx.back); front.push(fx.front); top.push(fx.top);
@@ -414,7 +599,7 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1 } = {}) {
     const glow = Math.max(glowBy.get(ai) ?? 0, pose.glow ?? 0);
     if (glow) face.glow = Math.max(face.glow ?? 0, glow);
     const st = { ...a.style, ...(pose.style ?? {}) };
-    const transform = `translate(${n(a.x ?? 500)} 0) scale(${a.dir ?? 1} 1) translate(-430 0)`;
+    const transform = `translate(${n((a.x ?? 500) + shiftAt(phase)[ai])} 0) scale(${a.dir ?? 1} 1) translate(-430 0)`;
     const draw = (J2, prevJ, extra = {}) => drawStick({ st: { ...st, ...extra }, sk: act.sk, J: J2, prevJ, pose, vel: velLocal, t: phase, face, glow });
     const parts = [];
     // Shadow.
@@ -447,10 +632,15 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1 } = {}) {
   // Camera. Variant 2 editions mirror the whole picture.
   const mirror = scene.mirror ? 'translate(1000 0) scale(-1 1)' : '';
   const cam = interpCamera(scene.camera, phase);
+  // Handheld drift (integer frequencies keep the loop seamless).
+  cam.x += Math.sin(phase * TAU) * 5 + Math.sin(phase * TAU * 3 + 1) * 2;
+  cam.y += Math.sin(phase * TAU * 2 + 2) * 3;
+  cam.r = (cam.r ?? 0) + Math.sin(phase * TAU * 2) * 0.5;
   const sx = shake.x, sy = shake.y;
   const camT = `translate(${n(500 + sx)} ${n(500 + sy)}) rotate(${n(cam.r ?? 0)}) scale(${n(cam.z)}) translate(${n(-cam.x)} ${n(-cam.y)})`;
   const farT = `translate(${n(500 + sx * 0.5)} ${n(500 + sy * 0.5)}) scale(${n(1 + (cam.z - 1) * 0.35)}) translate(${n(-(500 + (cam.x - 500) * 0.3))} ${n(-(520 + (cam.y - 520) * 0.3))})`;
 
+  const frontT = `translate(${n(500 + sx * 1.4)} ${n(500 + sy * 1.4)}) scale(${n(1 + (cam.z - 1) * 1.3)}) translate(${n(-(500 + (cam.x - 500) * 1.5))} ${n(-(520 + (cam.y - 520) * 1.2))})`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${W} ${H}">
 <defs>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(pal.sky0)}"/><stop offset=".7" stop-color="${css(pal.sky1)}"/><stop offset="1" stop-color="${css(pal.sky2 ?? pal.sky1)}"/></linearGradient>
@@ -472,6 +662,7 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1 } = {}) {
   ${figures.join('')}
   ${front.join('')}
 </g>
+<g transform="${frontT}">${arena.front ?? ''}</g>
 <g transform="translate(${n(sx)} ${n(sy)})">${top.join('')}</g></g>
 <rect width="${W}" height="${H}" fill="${css(pal.grade ?? hsl(0, 0, 0))}" opacity="${n(pal.gradeA ?? 0)}"/>
 <rect width="${W}" height="${H}" fill="url(#vig)"/>

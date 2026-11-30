@@ -43,6 +43,8 @@ const CFG = {
   gifSize: Number(flag('gif-size', preview ? 768 : 1024)),
   stillSize: Number(flag('still-size', preview ? 1024 : 4096)),
   gifStep: Number(flag('gif-step', 2)),          // 24fps source -> 12fps GIF keeps wallets happy
+  blur: Number(flag('blur', preview ? 2 : 3)),   // motion-blur sub-frames per video frame (180deg shutter)
+  gifBlur: Number(flag('gif-blur', 2)),
   crf: Number(flag('crf', preview ? 22 : 17)),
   preset: flag('preset', preview ? 'veryfast' : 'medium'),
   out: resolve(flag('out', 'output')),
@@ -60,19 +62,37 @@ function tokenPlan() {
   return plan.map((p, i) => ({ ...p, tokenId: i + 1 }));
 }
 
-function frameSvg(sc, i, size) {
-  return renderSceneSVG(sc, { t: i / sc.frames, size, seed: CFG.seed + sc.variant * 101 });
+function frameSvg(sc, i, size, sub = 0, subs = 1) {
+  // Sub-frames spread across a 180-degree shutter (half the frame interval).
+  const t = (i + (subs > 1 ? (sub / subs) * 0.5 : 0)) / sc.frames;
+  return renderSceneSVG(sc, { t, size, seed: CFG.seed + sc.variant * 101 });
+}
+
+/** One frame as RGBA, motion-blurred by averaging `subs` sub-frames. */
+function frameRGBA(sc, i, size, subs) {
+  if (subs <= 1) return rasterize(frameSvg(sc, i, size), size, { png: false });
+  let acc = null, w = 0, h = 0;
+  for (let k = 0; k < subs; k++) {
+    const r = rasterize(frameSvg(sc, i, size, k, subs), size, { png: false });
+    if (!acc) { acc = new Uint16Array(r.rgba.length); w = r.width; h = r.height; }
+    const px = r.rgba;
+    for (let j = 0; j < px.length; j++) acc[j] += px[j];
+  }
+  const out = Buffer.allocUnsafe(acc.length);
+  for (let j = 0; j < acc.length; j++) out[j] = Math.round(acc[j] / subs);
+  return { rgba: out, width: w, height: h };
 }
 
 async function encodeMp4(sc, file) {
-  const args = ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(sc.fps), '-c:v', 'png', '-i', '-',
+  const S = CFG.videoSize;
+  const args = ['-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${S}x${S}`, '-framerate', String(sc.fps), '-i', '-',
     '-c:v', 'libx264', '-preset', CFG.preset, '-crf', String(CFG.crf), '-pix_fmt', 'yuv420p',
-    '-profile:v', 'high', '-level:v', CFG.videoSize > 1920 ? '5.1' : '4.1', '-movflags', '+faststart', '-an', file];
+    '-profile:v', 'high', '-level:v', S > 1920 ? '5.1' : '4.1', '-movflags', '+faststart', '-an', file];
   const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = new Promise((res, rej) => ff.on('close', (c) => (c === 0 ? res() : rej(new Error(`ffmpeg exited ${c}`)))));
   for (let i = 0; i < sc.frames; i++) {
-    const png = rasterize(frameSvg(sc, i, CFG.videoSize), CFG.videoSize).png;
-    if (!ff.stdin.write(png)) await new Promise((r) => ff.stdin.once('drain', r));
+    const { rgba } = frameRGBA(sc, i, S, CFG.blur);
+    if (!ff.stdin.write(rgba)) await new Promise((r) => ff.stdin.once('drain', r));
   }
   ff.stdin.end();
   await done;
@@ -81,18 +101,15 @@ async function encodeMp4(sc, file) {
 function encodeGif(sc) {
   const idx = [];
   for (let i = 0; i < sc.frames; i += CFG.gifStep) idx.push(i);
+  const frames = idx.map((i) => frameRGBA(sc, i, CFG.gifSize, CFG.gifBlur));
   // One global palette from evenly spaced samples (incl. flashes and realm frames).
+  const stride = Math.max(1, Math.floor(frames.length / 12));
   const samples = [];
-  const stride = Math.max(1, Math.floor(idx.length / 12));
-  for (let k = 0; k < idx.length; k += stride) samples.push(rasterize(frameSvg(sc, idx[k], CFG.gifSize), CFG.gifSize).rgba);
+  for (let k = 0; k < frames.length; k += stride) samples.push(frames[k].rgba);
   const palette = quantize(Buffer.concat(samples), 256, { format: 'rgb565' });
-  samples.length = 0;
   const gif = GIFEncoder();
   const delay = Math.round((1000 / sc.fps) * CFG.gifStep);
-  for (const i of idx) {
-    const r = rasterize(frameSvg(sc, i, CFG.gifSize), CFG.gifSize);
-    gif.writeFrame(applyPalette(r.rgba, palette, 'rgb565'), r.width, r.height, { palette, delay, repeat: 0 });
-  }
+  for (const r of frames) gif.writeFrame(applyPalette(r.rgba, palette, 'rgb565'), r.width, r.height, { palette, delay, repeat: 0 });
   gif.finish();
   return Buffer.from(gif.bytes());
 }
@@ -141,7 +158,7 @@ async function main() {
   for (const d of Object.values(dirs)) await mkdir(d, { recursive: true });
 
   const plan = tokenPlan().filter((t) => !only || only.split(',').includes(t.id));
-  console.log(`\n${CFG.name}: ${plan.length} tokens  (${preview ? 'PREVIEW' : 'FULL'}: video ${CFG.videoSize}px, gif ${CFG.gifSize}px, still ${CFG.stillSize}px)\n`);
+  console.log(`\n${CFG.name}: ${plan.length} tokens  (${preview ? 'PREVIEW' : 'FULL'}: video ${CFG.videoSize}px x${CFG.blur} blur, gif ${CFG.gifSize}px, still ${CFG.stillSize}px)\n`);
   const records = [];
   for (const tok of plan) {
     const sc = sceneVariant(tok.id, tok.v);

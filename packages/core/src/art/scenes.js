@@ -7,9 +7,10 @@
 
 import { hsl } from '../util/color.js';
 
+// Fighting stance: weight centred, legs nearly straight, feet under the hips.
 const S = Object.freeze({
-  root: [0, 16], lean: 7, head: -3,
-  fF: [66, 0], fB: [-62, 0],
+  root: [0, 8], lean: 6, head: -3,
+  fF: [50, 0], fB: [-58, 0],
   hF: [86, -8], hB: [118, 14],
   handF: 'fist', handB: 'fist',
   face: {}, glow: 0, xray: 0, style: {},
@@ -28,7 +29,7 @@ const cam = (t, x, y, z, r = 0) => ({ t, x, y, z, r });
 export const SCENES = {
   // 1 ------------------------------------------------------------------
   'monster-hunt': {
-    title: 'Monster\'s Hunt', frames: 96, fps: 24, still: 0.62, arena: 'wasteland',
+    title: 'Monster\'s Hunt', frames: 96, fps: 24, still: 0.62, arena: 'highlands',
     lore: 'Three champions came to end the hunter. The hunter was waiting for exactly three.',
     actors: [
       { name: 'Kurogane Rai', x: 500, dir: 1, z: 5, style: { color: C(0, 0, 14), eyes: 'angry', eyeColor: C(0, 90, 55), glowEyes: 0.6, auraHue: 0, bandages: C(40, 20, 90), scarf: C(0, 70, 30) },
@@ -208,7 +209,7 @@ export const SCENES = {
 
   // 5 ------------------------------------------------------------------
   'lifeforce-ascension': {
-    title: 'Lifeforce Ascension', frames: 96, fps: 24, still: 0.66, arena: 'wasteland',
+    title: 'Lifeforce Ascension', frames: 96, fps: 24, still: 0.66, arena: 'highlands',
     lore: 'The final mode burns a lifetime in a minute. He decided a minute was enough.',
     actors: [
       { name: 'Hinoe Kagutsu', x: 330, dir: 1, z: 3, style: { color: C(26, 95, 52), eyes: 'angry', eyeColor: C(48, 100, 75), glowEyes: 0.4, auraHue: 18, scarf: C(0, 0, 8), pants: C(0, 0, 10) },
@@ -498,21 +499,37 @@ export const SCENES = {
 
 /** Arena palettes per variant: [A = first edition, B = second edition]. */
 export const PALETTES = {
+  highlands: [
+    { sky0: C(208, 75, 52), sky1: C(200, 70, 72), sky2: C(192, 60, 86), cloud: C(0, 0, 100), cloudShade: C(205, 45, 82),
+      far: C(208, 30, 66), farLit: C(205, 35, 80), farDark: C(214, 28, 54),
+      mid: C(96, 48, 46), midLit: C(84, 62, 58), midDark: C(120, 34, 30),
+      ground: C(82, 56, 48), haze: C(195, 50, 86), glow: C(60, 90, 70) },
+    { sky0: C(250, 45, 26), sky1: C(16, 70, 60), sky2: C(34, 90, 74), cloud: C(30, 100, 88), cloudShade: C(330, 35, 56),
+      far: C(270, 22, 42), farLit: C(14, 55, 62), farDark: C(262, 26, 30),
+      mid: C(150, 25, 26), midLit: C(40, 55, 44), midDark: C(170, 30, 16),
+      ground: C(60, 34, 34), haze: C(24, 80, 72), glow: C(30, 100, 70) },
+  ],
   wasteland: [
-    { sky0: C(24, 30, 16), sky1: C(22, 34, 34), sky2: C(26, 40, 44), far: C(20, 22, 20), ground: C(26, 34, 36), haze: C(28, 40, 48), glow: C(30, 80, 60) },
-    { sky0: C(220, 40, 8), sky1: C(230, 30, 20), sky2: C(210, 30, 32), far: C(225, 30, 12), ground: C(220, 18, 22), haze: C(210, 30, 34), glow: C(200, 80, 70), gradeA: 0 },
+    { sky0: C(205, 55, 56), sky1: C(32, 55, 74), sky2: C(36, 70, 82), cloud: C(40, 60, 96), cloudShade: C(20, 30, 74),
+      far: C(22, 32, 52), farLit: C(28, 52, 68), farDark: C(16, 26, 38),
+      mid: C(24, 40, 40), midLit: C(30, 56, 54), midDark: C(16, 34, 26),
+      ground: C(30, 40, 48), haze: C(34, 60, 80), glow: C(30, 80, 60) },
+    { sky0: C(225, 50, 10), sky1: C(232, 36, 24), sky2: C(214, 34, 38), cloud: C(214, 30, 52), cloudShade: C(228, 30, 30),
+      far: C(226, 28, 20), farLit: C(214, 30, 34), farDark: C(232, 30, 13),
+      mid: C(222, 18, 18), midLit: C(212, 20, 28), midDark: C(232, 22, 11),
+      ground: C(220, 16, 24), haze: C(210, 30, 36), glow: C(200, 80, 70) },
   ],
   city: [
-    { sky0: C(12, 60, 14), sky1: C(18, 70, 34), sky2: C(30, 80, 52), far: C(10, 30, 9), ground: C(15, 20, 18), haze: C(22, 60, 40), windows: C(40, 90, 60), smoke: C(10, 20, 10), glow: C(30, 90, 60) },
-    { sky0: C(250, 50, 8), sky1: C(260, 40, 20), sky2: C(285, 40, 34), far: C(250, 30, 6), ground: C(250, 12, 16), haze: C(280, 40, 30), windows: C(190, 90, 66), smoke: C(250, 20, 8), glow: C(190, 90, 66) },
+    { sky0: C(12, 60, 14), sky1: C(18, 70, 34), sky2: C(30, 80, 52), far: C(10, 30, 9), farLit: C(18, 40, 18), ground: C(15, 20, 20), haze: C(22, 60, 40), windows: C(40, 90, 60), smoke: C(10, 20, 10), glow: C(30, 90, 60) },
+    { sky0: C(250, 50, 8), sky1: C(260, 40, 20), sky2: C(285, 40, 34), far: C(250, 30, 6), farLit: C(262, 30, 14), ground: C(250, 12, 18), haze: C(280, 40, 30), windows: C(190, 90, 66), smoke: C(250, 20, 8), glow: C(190, 90, 66) },
   ],
   forest: [
-    { sky0: C(230, 50, 8), sky1: C(222, 46, 18), sky2: C(210, 40, 26), far: C(225, 40, 5), ground: C(200, 20, 12), haze: C(215, 40, 26), moon: C(50, 50, 90), glow: C(90, 90, 70) },
-    { sky0: C(275, 40, 7), sky1: C(300, 34, 16), sky2: C(330, 40, 26), far: C(280, 40, 4), ground: C(290, 16, 11), haze: C(320, 40, 26), moon: C(0, 70, 80), glow: C(330, 90, 72) },
+    { sky0: C(230, 50, 8), sky1: C(222, 46, 18), sky2: C(210, 40, 26), far: C(225, 40, 5), ground: C(200, 20, 14), haze: C(215, 40, 26), moon: C(50, 50, 90), glow: C(90, 90, 70) },
+    { sky0: C(275, 40, 7), sky1: C(300, 34, 16), sky2: C(330, 40, 26), far: C(280, 40, 4), ground: C(290, 16, 13), haze: C(320, 40, 26), moon: C(0, 70, 80), glow: C(330, 90, 72) },
   ],
   courtyard: [
-    { sky0: C(210, 60, 60), sky1: C(30, 80, 76), sky2: C(36, 90, 82), far: C(220, 30, 42), ground: C(28, 46, 38), haze: C(36, 80, 86), sun: C(36, 100, 76), glow: C(40, 90, 70) },
-    { sky0: C(240, 40, 16), sky1: C(18, 70, 46), sky2: C(28, 80, 60), far: C(250, 30, 14), ground: C(22, 40, 24), haze: C(20, 70, 50), sun: C(14, 90, 60), glow: C(20, 90, 60) },
+    { sky0: C(210, 60, 60), sky1: C(30, 80, 76), sky2: C(36, 90, 82), cloud: C(40, 100, 97), cloudShade: C(20, 50, 80), far: C(220, 30, 42), farLit: C(28, 50, 64), farDark: C(228, 30, 32), ground: C(28, 46, 38), haze: C(36, 80, 86), sun: C(36, 100, 76), glow: C(40, 90, 70) },
+    { sky0: C(240, 40, 16), sky1: C(18, 70, 46), sky2: C(28, 80, 60), cloud: C(20, 80, 70), cloudShade: C(300, 30, 34), far: C(250, 30, 14), farLit: C(16, 50, 34), farDark: C(250, 30, 9), ground: C(22, 40, 24), haze: C(20, 70, 50), sun: C(14, 90, 60), glow: C(20, 90, 60) },
   ],
 };
 

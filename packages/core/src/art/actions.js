@@ -329,3 +329,64 @@ export function faceAt(action, t) {
 
 export const ACTION_IDS = Object.keys(ACTIONS);
 export function actionOf(id) { return ACTIONS[id] ?? ACTIONS['battle-stance']; }
+
+// ------------------------------------------------------- smooth (spline) poses
+/**
+ * Fluid pose sampling for scenes: cubic Hermite splines through the keys with
+ * time-aware Catmull-Rom tangents, so motion carries momentum through keys
+ * instead of stopping at each one. Key easing still shapes intent:
+ *   out  = strike: explosive departure, dead stop on contact (zero arrival tangent)
+ *   in   = fall/drop: slow departure, full-speed arrival
+ *   hold = stay on the previous key
+ * Feet never interpolate below the ground (splines can overshoot).
+ */
+export function poseAtSmooth(clip, t) {
+  const keys = clip.keys;
+  const n = keys.length;
+  const tt = ((t % 1) + 1) % 1;
+  let i = 0;
+  while (i < n - 2 && keys[i + 1].t <= tt) i++;
+  const k0 = keys[i], k1 = keys[i + 1];
+  // Loop-aware neighbours (last key == first key).
+  const prev = i > 0 ? { k: keys[i - 1], t: keys[i - 1].t } : { k: keys[n - 2], t: keys[n - 2].t - 1 };
+  const next = i + 2 < n ? { k: keys[i + 2], t: keys[i + 2].t } : { k: keys[1], t: 1 + keys[1].t };
+  const dt = Math.max(1e-6, k1.t - k0.t);
+  let u = Math.min(1, Math.max(0, (tt - k0.t) / dt));
+  const ease = k1.ease ?? 'io';
+  if (ease === 'hold') u = 0;
+  const strikeIn = ease === 'out';          // arriving at an impact
+  const strikeOut = (k0.ease ?? 'io') === 'out'; // leaving an impact (brief hit-stop)
+  const fall = ease === 'in';
+
+  const h00 = 2 * u ** 3 - 3 * u ** 2 + 1, h10 = u ** 3 - 2 * u ** 2 + u;
+  const h01 = -2 * u ** 3 + 3 * u ** 2, h11 = u ** 3 - u ** 2;
+  const herm = (pv, a, b, nx) => {
+    let m0 = ((b - pv) / (k1.t - prev.t)) * dt;
+    let m1 = ((nx - a) / (next.t - k0.t)) * dt;
+    if (strikeIn) { m0 = (b - a) * 2.4; m1 = 0; }
+    if (strikeOut) m0 = 0;
+    if (fall) { m0 = 0; m1 = (b - a) * 1.8; }
+    return h00 * a + h10 * m0 + h01 * b + h11 * m1;
+  };
+
+  const out = {};
+  for (const key of new Set([...Object.keys(k0), ...Object.keys(k1)])) {
+    if (key === 't' || key === 'ease') continue;
+    const a = k0[key] ?? k1[key], b = k1[key] ?? a;
+    const pv = prev.k[key] ?? a, nx = next.k[key] ?? b;
+    if (typeof a === 'number' && typeof b === 'number') {
+      out[key] = herm(typeof pv === 'number' ? pv : a, a, b, typeof nx === 'number' ? nx : b);
+    } else if (Array.isArray(a) && Array.isArray(b)) {
+      out[key] = a.map((av, j) => herm(Array.isArray(pv) ? pv[j] : av, av, b[j], Array.isArray(nx) ? nx[j] : b[j]));
+    } else out[key] = u < 0.2 ? a : b;
+  }
+  // Katana angles: short way round, eased (splining angles across 360 wraps misbehaves).
+  if (typeof k0.katana === 'number' && typeof k1.katana === 'number') {
+    let d = ((k1.katana - k0.katana + 540) % 360) - 180;
+    if (Math.abs(k1.katana - k0.katana) <= 180) d = k1.katana - k0.katana;
+    const ue = strikeIn ? 1 - (1 - u) ** 3 : u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
+    out.katana = k0.katana + d * ue;
+  }
+  for (const f of ['fF', 'fB']) if (out[f]) out[f] = [out[f][0], Math.max(0, out[f][1])];
+  return out;
+}

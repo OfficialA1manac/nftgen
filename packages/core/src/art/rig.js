@@ -87,7 +87,7 @@ function ik(root, target, a, b, pref) {
  * }
  */
 export function solvePose(pose, sk) {
-  const hipY0 = GROUND - sk.ankleH - (sk.thigh + sk.shin) * 0.955;
+  const hipY0 = GROUND - sk.ankleH - (sk.thigh + sk.shin) * (sk.stand ?? 0.955);
   const pelvis = v(BASE_X + pose.root[0], hipY0 + pose.root[1]);
   const lean = pose.lean * DEG;
   const up = v(Math.sin(lean), -Math.cos(lean));
@@ -100,10 +100,10 @@ export function solvePose(pose, sk) {
   const hipB = add(add(pelvis, mul(side, -sk.hw * 0.52)), mul(up, -6));
 
   const footTarget = (f) => v(BASE_X + f[0], GROUND - sk.ankleH - f[1]);
-  const legF = ik(hipF, footTarget(pose.fF), sk.thigh, sk.shin, v(...(pose.kneeF ?? [1, -0.15])));
-  const legB = ik(hipB, footTarget(pose.fB), sk.thigh, sk.shin, v(...(pose.kneeB ?? [-0.35, -0.15])));
-  const armF = ik(shF, add(shF, v(pose.hF[0], pose.hF[1])), sk.upper, sk.fore, v(...(pose.elbowF ?? [0.45, 1])));
-  const armB = ik(shB, add(shB, v(pose.hB[0], pose.hB[1])), sk.upper, sk.fore, v(...(pose.elbowB ?? [-0.45, 1])));
+  const legF = ik(hipF, footTarget(pose.fF), sk.thigh, sk.shin, v(...(pose.kneeF ?? sk.kneeF ?? [1, -0.15])));
+  const legB = ik(hipB, footTarget(pose.fB), sk.thigh, sk.shin, v(...(pose.kneeB ?? sk.kneeB ?? [-0.35, -0.15])));
+  const armF = ik(shF, add(shF, v(pose.hF[0], pose.hF[1])), sk.upper, sk.fore, v(...(pose.elbowF ?? sk.elbowF ?? [0.45, 1])));
+  const armB = ik(shB, add(shB, v(pose.hB[0], pose.hB[1])), sk.upper, sk.fore, v(...(pose.elbowB ?? sk.elbowB ?? [-0.45, 1])));
 
   return {
     pelvis, neck, up, side, lean: pose.lean,
