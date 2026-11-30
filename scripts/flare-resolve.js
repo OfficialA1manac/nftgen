@@ -120,7 +120,7 @@ function metadataFor(tok, sc, files) {
   const bg = sc.palette.sky1;
   return {
     name: `${CFG.name} #${tok.tokenId} - ${sc.title} (Edition ${edition})`,
-    description: `${sc.title}. ${sc.lore} ${lead.name} vs. ${rest.map((a) => a.name).join(', ')}. Edition ${edition} of 2. Part of ${CFG.name}, original animated anime stick-fight scenes native to the Flare networks.`,
+    description: `${sc.title}. ${sc.lore} ${[lead, ...rest].map((a) => a.name).join(' & ')}. Edition ${edition} of 2. Part of ${CFG.name}, original animated anime stick-fight scenes native to the Flare networks.`,
     image: PLACEHOLDER + files.gif,
     animation_url: PLACEHOLDER + files.mp4,
     still_image: `${PLACEHOLDER}still/${files.still}`,
@@ -132,7 +132,7 @@ function metadataFor(tok, sc, files) {
       { trait_type: 'Arena', value: { wasteland: 'Dust Wastes', city: 'Burning City', forest: 'Moonlit Forest', courtyard: 'Dawn Courtyard' }[sc.arena] ?? sc.arena },
       { trait_type: 'Lighting', value: tok.v === 1 ? 'Primary' : 'Alternate' },
       { trait_type: 'Fighter', value: lead.name },
-      ...rest.map((a) => ({ trait_type: 'Opponent', value: a.name })),
+      ...rest.map((a) => ({ trait_type: 'Rival', value: a.name })),
       { trait_type: 'Fighters On Screen', value: sc.actors.length, display_type: 'number' },
       { trait_type: 'Frames', value: sc.frames, display_type: 'number' },
     ],

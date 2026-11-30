@@ -17,7 +17,6 @@ test('11 scenes x 2 editions, every scene loops cleanly', () => {
       const p0 = poseAtSmooth({ keys: a.keys }, 0), p1 = poseAtSmooth({ keys: a.keys }, 0.99999);
       p0.root.forEach((x, i) => assert.ok(Math.abs(x - p1.root[i]) < 2, `${id}/${a.name} root pops at loop`));
     }
-    assert.equal(sc.camera[0].t, 0); assert.equal(sc.camera.at(-1).t, 1);
   }
 });
 

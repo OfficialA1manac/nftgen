@@ -452,6 +452,7 @@ function placeJ(J, actor, dx = 0) {
  * of the loop (g(0)=0, g(1)=1), so loops stay seamless.
  */
 const warpCache = new WeakMap();
+const camCache = new WeakMap();
 export function hitStopWarp(scene) {
   if (warpCache.has(scene)) return warpCache.get(scene);
   const hits = (scene.fx ?? []).filter((e) => e.type === 'impact').map((e) => e.at);
@@ -644,13 +645,50 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1, warp = tru
 
   // Camera. Variant 2 editions mirror the whole picture.
   const mirror = scene.mirror ? 'translate(1000 0) scale(-1 1)' : '';
-  const cam = interpCamera(scene.camera, phase);
-  // Impact cut-ins: like the reference, the biggest hits cut to a tilted close-up.
-  (cutIns ? scene.fx ?? [] : []).filter((e) => e.type === 'impact' && (e.size ?? 1) >= 1.2).forEach((ev, k) => {
-    if (phase < ev.at - 0.008 || phase > ev.at + 0.04) return;
-    const pt = jointOf(ev.actor ?? 0, ev.joint, ev.at);
-    cam.x = pt.x; cam.y = pt.y + 10; cam.z = 2.0; cam.r = k % 2 ? -9 : 9;
-  });
+  // Auto-framing: the camera always holds every fighter (head to feet, hands,
+  // weapon tips) in frame with headroom, smoothed over time so it glides.
+  if (!camCache.has(scene)) {
+    const M = 96, raw = [];
+    for (let i = 0; i < M; i++) {
+      const tt = i / M;
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9;
+      actors.forEach((act, ai) => {
+        const names = ['head', 'handF', 'handB', 'ankleF', 'ankleB', 'pelvis'];
+        if (act.a.style.weapon) names.push('tipF');
+        for (const nm of names) {
+          const q = jointOf(ai, nm, tt);
+          const pad = nm === 'head' ? act.sk.headR + 30 : 30;
+          x0 = Math.min(x0, q.x - pad); x1 = Math.max(x1, q.x + pad); y0 = Math.min(y0, q.y - pad);
+        }
+      });
+      // Effects that burst at a joint must be in frame too.
+      for (const ev of scene.fx ?? []) {
+        if (!ev.joint || !['explosion', 'impact', 'rings'].includes(ev.type)) continue;
+        const from = ev.at ?? ev.from, to = ev.at != null ? ev.at + (ev.dur ?? 0.1) : ev.to;
+        if (tt < from - 0.12 || tt > to + 0.04) continue;
+        const q = jointOf(ev.actor ?? 0, ev.joint, from);
+        const pad = (ev.type === 'explosion' ? 230 : 130) * (ev.size ?? 1);
+        x0 = Math.min(x0, q.x - pad); x1 = Math.max(x1, q.x + pad); y0 = Math.min(y0, q.y - pad);
+      }
+      const y1 = GROUND + 40;
+      const z = Math.max(0.72, Math.min(1.75, 1000 / Math.max((x1 - x0) * 1.22 + 110, (y1 - y0) * 1.16 + 80)));
+      raw.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 - 20, z });
+    }
+    let cur = raw;
+    for (let pass = 0; pass < 2; pass++) {
+      cur = cur.map((_, i) => {
+        const acc = { x: 0, y: 0, z: 0 }; const R = 9;
+        for (let k = -R; k <= R; k++) { const q = cur[(i + k + M) % M]; acc.x += q.x; acc.y += q.y; acc.z += q.z; }
+        return { x: acc.x / (2 * R + 1), y: acc.y / (2 * R + 1), z: acc.z / (2 * R + 1) };
+      });
+    }
+    // Never zoom tighter than the widest moment nearby needs.
+    cur = cur.map((c, i) => { let z = c.z; for (let k = -6; k <= 6; k++) z = Math.min(z, raw[(i + k + M) % M].z * 1.04); return { ...c, z }; });
+    camCache.set(scene, cur);
+  }
+  const camArr = camCache.get(scene);
+  const cf = phase * camArr.length, ci = Math.floor(cf) % camArr.length, cj = (ci + 1) % camArr.length, cu = cf - Math.floor(cf);
+  const cam = { x: lerp(camArr[ci].x, camArr[cj].x, cu), y: lerp(camArr[ci].y, camArr[cj].y, cu), z: lerp(camArr[ci].z, camArr[cj].z, cu), r: 0 };
   // Handheld drift (integer frequencies keep the loop seamless).
   cam.x += Math.sin(phase * TAU) * 5 + Math.sin(phase * TAU * 3 + 1) * 2;
   cam.y += Math.sin(phase * TAU * 2 + 2) * 3;
