@@ -216,8 +216,8 @@ export class Vault {
 <table><thead><tr><th>File</th><th>SHA-256</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
-  #rootPage() {
-    const rows = Object.entries(this.index.sets).map(([id, s]) =>
+  #rootPage(keepSets = {}) {
+    const rows = Object.entries({ ...keepSets, ...this.index.sets }).map(([id, s]) =>
       `      <tr><td><a href="sets/${id}/">${esc(s.name ?? id)}</a></td><td><code>${id}</code></td><td>${s.count}</td><td>${Math.round(s.totalBytes / 1024)} KB</td><td>${String(s.addedAt ?? '').slice(0, 10)}</td></tr>`).join('\n');
     return `<!doctype html><meta charset="utf-8"><title>NaAnime Vault</title>${STYLE}
 <h1>NaAnime Vault</h1>
@@ -229,7 +229,7 @@ ${rows}
   }
 
   /** Write a static site to <vault>/site: index.html, vault.json, .nojekyll, sets/<id>/... */
-  async exportSite({ clean = false } = {}) {
+  async exportSite({ clean = false, keepSets = {} } = {}) {
     const dir = this.siteDir;
     if (clean) await rm(dir, { recursive: true, force: true });
     await mkdir(dir, { recursive: true });
@@ -248,11 +248,23 @@ ${rows}
       await writeFile(join(setDir, 'index.html'), this.#setPage(setId, set));
     }
     await writeFile(join(dir, '.nojekyll'), '');
-    await writeFile(join(dir, 'index.html'), this.#rootPage());
-    const sets = Object.fromEntries(Object.entries(this.index.sets).map(([id, s]) =>
-      [id, { name: s.name, count: s.count, totalBytes: s.totalBytes, files: s.files }]));
+    await writeFile(join(dir, 'index.html'), this.#rootPage(keepSets));
+    // keepSets: sets already published by someone else (or an older machine)
+    // that this vault does not hold - listed so the index never forgets them.
+    const sets = {
+      ...keepSets,
+      ...Object.fromEntries(Object.entries(this.index.sets).map(([id, s]) =>
+        [id, { name: s.name, count: s.count, totalBytes: s.totalBytes, files: s.files }])),
+    };
+    // Keep the previous timestamp when nothing changed, so re-publishing
+    // identical content is a true no-op (no empty commits).
+    let exportedAt = new Date().toISOString();
+    try {
+      const prev = JSON.parse(await readFile(join(dir, 'vault.json'), 'utf8'));
+      if (JSON.stringify(prev.sets) === JSON.stringify(sets) && prev.publicUrl === (this.publicUrl || null)) exportedAt = prev.exportedAt;
+    } catch { /* first export */ }
     await writeFile(join(dir, 'vault.json'), JSON.stringify({
-      name: 'NaAnime Vault', version: 1, publicUrl: this.publicUrl || null, exportedAt: new Date().toISOString(), sets,
+      name: 'NaAnime Vault', version: 1, publicUrl: this.publicUrl || null, exportedAt, sets,
     }, null, 2));
     return { dir, sets: Object.keys(sets).length, objects: Object.keys(this.index.objects).length, copied };
   }
@@ -276,24 +288,48 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8',
 
 /**
  * Export the site and push it to a git remote branch (GitHub Pages = free).
- * The site dir is its own repo; each publish is one commit on `branch`.
+ *
+ * Append-only: the currently published branch is fetched first and the export
+ * is layered on top of it, so a publish from a machine whose vault lacks older
+ * sets can never delete files that live tokens point at. Pushes are never
+ * forced; a rejected push means someone else published - re-run to rebase.
  */
 export async function publishGit(vault, { remote, branch = 'gh-pages', message } = {}) {
   if (!remote) throw new Error('No git remote. Pass --remote <git url> or set VAULT_GIT_REMOTE.');
-  const ex = await vault.exportSite();
-  const site = ex.dir;
-  if (!existsSync(join(site, '.git'))) git(site, 'init', '-q');
-  try { git(site, 'config', 'user.email'); } catch { git(site, 'config', 'user.email', 'vault@naanime.local'); }
-  try { git(site, 'config', 'user.name'); } catch { git(site, 'config', 'user.name', 'NaAnime Vault'); }
-  git(site, 'checkout', '-q', '-B', branch);
+  const site = vault.siteDir;
+  await rm(site, { recursive: true, force: true });
+  await mkdir(site, { recursive: true });
+  git(site, 'init', '-q');
+  git(site, 'config', 'user.email', 'vault@naanime.local');
+  git(site, 'config', 'user.name', 'NaAnime Vault');
+
+  let published = false;
+  try {
+    git(site, 'fetch', '-q', '--depth', '1', remote, branch);
+    published = true;
+  } catch { /* first publish: branch does not exist yet */ }
+
+  let keepSets = {};
+  if (published) {
+    git(site, 'checkout', '-q', '-f', '-B', branch, 'FETCH_HEAD');
+    try { keepSets = JSON.parse(await readFile(join(site, 'vault.json'), 'utf8')).sets ?? {}; } catch { /* no index yet */ }
+  } else {
+    git(site, 'checkout', '-q', '-b', branch);
+  }
+
+  const ex = await vault.exportSite({ keepSets });
   git(site, 'add', '-A');
+  // Guard: an export must never remove a published file.
+  const deleted = git(site, 'diff', '--cached', '--name-only', '--diff-filter=D');
+  if (deleted) throw new Error(`Refusing to publish: it would delete published files:\n  ${deleted.split('\n').slice(0, 10).join('\n  ')}`);
+
   let committed = false;
   if (git(site, 'status', '--porcelain')) {
     git(site, 'commit', '-q', '-m', message ?? `vault publish ${new Date().toISOString()}`);
     committed = true;
   }
-  git(site, 'push', '-q', '--force', remote, `HEAD:refs/heads/${branch}`);
-  return { site, remote, branch, committed, sets: ex.sets };
+  if (committed) git(site, 'push', '-q', remote, `HEAD:refs/heads/${branch}`);
+  return { site, remote, branch, committed, sets: Object.keys({ ...keepSets, ...vault.index.sets }).length, kept: Object.keys(keepSets).length };
 }
 
 /**

@@ -192,6 +192,23 @@ function capitalise(s) {
  * Validate a metadata document against the parts of ERC-721 that actually
  * break marketplaces when wrong. Returns a list of problems (empty = valid).
  */
+/**
+ * URIs a wallet or marketplace can never load: localhost / private networks,
+ * file paths, and unreplaced placeholders. Run on metadata before it goes
+ * on-chain - this is exactly how a token ends up blank in every wallet.
+ */
+export function publicUriProblems(meta) {
+  const out = [];
+  const bad = /^(https?:\/\/(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])|file:)/i;
+  for (const key of ['image', 'animation_url', 'still_image', 'image_data_url']) {
+    const v = meta?.[key];
+    if (typeof v !== 'string') continue;
+    if (bad.test(v)) out.push(`${key} points at a private/local address: ${v}`);
+    if (/REPLACE_WITH/.test(v)) out.push(`${key} still has a placeholder: ${v}`);
+  }
+  return out;
+}
+
 export function validateTokenMetadata(meta) {
   const errors = [];
   if (typeof meta.name !== 'string' || !meta.name.trim()) errors.push('name must be a non-empty string');

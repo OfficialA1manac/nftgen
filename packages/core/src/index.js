@@ -9,7 +9,7 @@ export { renderSVG, motionState, animationSpec, stillPhase } from './art/scene.j
 export { ACTIONS, ACTION_IDS } from './art/actions.js';
 export { rasterize, toPng } from './render/raster.js';
 export { renderAnimatedGif, renderFrames, encodeApng } from './render/animate.js';
-export { buildTokenMetadata, validateTokenMetadata } from './metadata/token.js';
+export { buildTokenMetadata, validateTokenMetadata, publicUriProblems } from './metadata/token.js';
 export {
   buildContractMetadata, buildProvenance, buildRarityReport, buildManifest, sha256,
 } from './metadata/collection.js';

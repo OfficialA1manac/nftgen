@@ -1,0 +1,18 @@
+# CONTEXT — NaAnime nftgen
+
+## Architecture
+- `packages/core` — generation. `art/rig.js` (full-body skeleton, 2-bone IK, costumes, secondary cloth/hair), `art/actions.js` (12 looping action clips, IK-target keyframes), `art/fx.js` (joint-anchored effects), `art/scene.js` (frame composition), portrait art (`face.js`, `hair.js`, `outfit.js` headwear/eyewear) mounted on the neck at `HEAD_K`.
+- `render/animate.js` — GIF (rgb565 global palette, 8-sample quantise), APNG; stills use `stillPhase()` = action key pose.
+- `vault/` — content-addressed hosting. setId = sha256(sorted `rel:hash\n`). `publishGit` is append-only (fetch published branch, layer export, refuse deletions, never force).
+- `contracts` — `ship.js` pipeline: hosting → preflight → pin → **public-URI guard** → publish → deploy → verify → uris → mint → freeze → check (fetches tokenURI JSON **and image**).
+
+## Key decisions
+- Every token has an Action (trait "Action"); animated = full loop, static = key pose.
+- Wallet `image` = animated GIF (broadest wallet support), `animation_url` = same GIF, `still_image` = key-pose PNG.
+- Host on GitHub Pages (correct MIME, CDN) or IPFS/Pinata — not raw.githubusercontent.
+
+## State (2026-11-30)
+- Vault source restored (was gitignored). Rig + actions + fx shipped. 37/37 tests.
+- Flare genesis (0x7B2e…05c3, 2 tokens): metadata `image` points at `MagicWebb/naanime-vault` → 404. Needs restore of that path or setBaseURI to fixed metadata.
+- Coston2 genesis resolves on `nftgen/vault`.
+- Waiting on: user's character context + count for the real collection.

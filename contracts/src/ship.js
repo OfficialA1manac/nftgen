@@ -11,7 +11,7 @@ import { ethers } from 'ethers';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, basename } from 'node:path';
-import { pin, relinkMetadata, recordMetadataCid, validateTokenMetadata, openVault, publishGit, verifyPublished, setupGitHubPages, ghUser } from '@naanime/core';
+import { pin, relinkMetadata, recordMetadataCid, validateTokenMetadata, publicUriProblems, openVault, publishGit, verifyPublished, setupGitHubPages, ghUser } from '@naanime/core';
 import { getNetwork, explorerAddressUrl, explorerTokenUrl } from './networks.js';
 import { getSigner, formatNative } from './wallet.js';
 import { deploy, findCollection, loadManifest, DEPLOYMENTS_DIR, connectDeployed } from './deploy.js';
@@ -38,6 +38,21 @@ async function saveShipState(state) {
 }
 
 /** Fetch a token URI (ipfs:// via public gateways, or https directly), returning parsed JSON. */
+/** Fetch an image/animation URI (http or ipfs) and report status + type. */
+export async function fetchMedia(uri, { timeoutMs = 30_000 } = {}) {
+  const urls = /^ipfs:\/\//.test(uri ?? '') ? GATEWAYS.map((g) => g + uri.replace(/^ipfs:\/\//, '')) : [uri];
+  let last = { ok: false, error: 'no uri' };
+  for (const u of urls) {
+    try {
+      const res = await fetch(u, { signal: AbortSignal.timeout(timeoutMs) });
+      const buf = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+      last = { ok: res.ok, status: res.status, type: res.headers.get('content-type'), bytes: buf?.length ?? 0, url: u };
+      if (res.ok) return last;
+    } catch (err) { last = { ok: false, error: err.message, url: u }; }
+  }
+  return last;
+}
+
 export async function fetchIpfsJson(uri, { timeoutMs = 20_000 } = {}) {
   if (/^https?:\/\//.test(uri)) {
     const res = await fetch(uri, { signal: AbortSignal.timeout(timeoutMs) });
@@ -202,6 +217,23 @@ export async function ship(o = {}) {
   } else emit('pin-metadata', 'skip', { cid: state.steps['pin-metadata'].cid });
 
   const baseTokenURI = state.steps['pin-metadata'].baseTokenURI;
+
+  // Nothing goes on-chain while any token's image is unreachable by design
+  // (localhost gateway, LAN address, unreplaced placeholder) - that is how a
+  // token ends up blank in every wallet with no way to fix it after a freeze.
+  if (!o.allowLocalUrls && !done('deploy')) {
+    const metaDir = join(collectionDir, 'metadata');
+    const problems = [];
+    for (const f of readdirSync(metaDir).filter((x) => /^\d+\.json$/.test(x))) {
+      const m = JSON.parse(await readFile(join(metaDir, f), 'utf8'));
+      for (const p of publicUriProblems(m)) problems.push(`${f}: ${p}`);
+    }
+    if (problems.length) {
+      throw new Error(`Metadata is not publicly loadable - refusing to deploy.\n  ${problems.slice(0, 8).join('\n  ')}` +
+        (problems.length > 8 ? `\n  ...and ${problems.length - 8} more` : '') +
+        '\nSet VAULT_PUBLIC_URL (or use PINNER=pinata) and re-run ship.');
+    }
+  }
   const contractURI = `${baseTokenURI}collection.json`;
 
   // --------------------------------------------------------------- publish
@@ -304,6 +336,15 @@ export async function ship(o = {}) {
     check.errors = errors;
     check.name = json.name;
     check.image = json.image;
+    // The JSON loading is not enough: wallets show the image, so fetch it.
+    for (const p of publicUriProblems(json)) errors.push(p);
+    const img = await fetchMedia(json.image);
+    check.imageStatus = img.status;
+    check.imageType = img.type;
+    check.imageBytes = img.bytes;
+    if (!img.ok) check.errors.push(`image not loadable: ${json.image} (${img.status ?? img.error})`);
+    else if (!/^(image|video)\//.test(img.type ?? '')) check.errors.push(`image served as ${img.type}, wallets need image/*`);
+    check.metadataValid = check.errors.length === 0;
   } catch (err) {
     check.errors.push(err.message);
   }

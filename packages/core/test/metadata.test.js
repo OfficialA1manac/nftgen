@@ -76,3 +76,11 @@ test('contract metadata + provenance hash are deterministic', () => {
   assert.equal(cm.seller_fee_basis_points, 500);
   assert.equal(cm.fee_recipient, '0x78993B71051de91C2D2595BC3475F07748927dc0');
 });
+
+test('publicUriProblems catches URIs no wallet can load', async () => {
+  const { publicUriProblems } = await import('../src/index.js');
+  assert.equal(publicUriProblems({ image: 'https://u.github.io/r/sets/x/1.gif', animation_url: 'ipfs://cid/1.gif' }).length, 0);
+  assert.equal(publicUriProblems({ image: 'http://127.0.0.1:4600/sets/x/1.gif' }).length, 1);
+  assert.equal(publicUriProblems({ image: 'http://localhost:4600/1.gif', still_image: 'http://192.168.1.5/1.png' }).length, 2);
+  assert.equal(publicUriProblems({ image: 'ipfs://REPLACE_WITH_IMAGE_CID/1.gif' }).length, 1);
+});
