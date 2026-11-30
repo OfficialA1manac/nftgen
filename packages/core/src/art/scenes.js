@@ -254,7 +254,7 @@ export const SCENES = {
 
   // 6 ------------------------------------------------------------------
   'surge-vs-decay': {
-    title: 'Full Surge vs. Decay', frames: 96, fps: 24, still: 0.6, arena: 'city',
+    title: 'Full Surge vs. Decay', frames: 96, fps: 24, still: 0.5, arena: 'city',
     lore: 'Everything the pale one touched turned to dust. So the boy decided never to be touched.',
     actors: [
       { name: 'Shion Raiga', x: 300, dir: 1, z: 3, style: { color: C(150, 70, 38), eyes: 'angry', eyeColor: C(0, 0, 98), auraHue: 140, gloves: C(0, 0, 96), belt: C(0, 0, 10), scarf: C(0, 80, 46) },
@@ -298,7 +298,7 @@ export const SCENES = {
 
   // 7 ------------------------------------------------------------------
   'blast-escape': {
-    title: 'Blast Escape', frames: 96, fps: 24, still: 0.42, arena: 'wasteland',
+    title: 'Blast Escape', frames: 96, fps: 24, still: 0.3, arena: 'wasteland',
     lore: 'The giant laughed the whole way. The boy kept blowing up its fingers anyway.',
     actors: [
       { name: 'Homura Tenka', x: 700, dir: -1, z: 3, scale: 0.92, style: { color: C(44, 90, 56), eyes: 'angry', eyeColor: C(0, 90, 50), auraHue: 30, pants: C(0, 0, 10), gloves: C(0, 0, 10), belt: C(0, 0, 20) },
@@ -457,7 +457,7 @@ export const SCENES = {
 
   // 11 -----------------------------------------------------------------
   'tide-and-gale': {
-    title: 'Tide & Gale', frames: 96, fps: 24, still: 0.6, arena: 'courtyard',
+    title: 'Tide & Gale', frames: 96, fps: 24, still: 0.5, arena: 'courtyard',
     lore: 'A morning spar between rivals: one moves like a river, the other like the wind above it.',
     actors: [
       { name: 'Mizuchi Ren', x: 250, dir: 1, z: 3, style: { color: C(214, 60, 30), eyes: 'glow', eyeColor: C(195, 100, 80), auraHue: 205, coat: C(205, 60, 54), weapon: 'katana', twoHand: true, bladeColor: C(205, 50, 40), bladeGlow: C(195, 100, 72) },

@@ -5,8 +5,11 @@
 - [x] GIF banding fix (rgb565); thumbnails = key pose
 - [x] Ship: block private/placeholder URIs before deploy; post-mint image fetch check
 - [x] Append-only vault publishing
-- [ ] Custom cast from user's character context (names, looks, elements, count)
-- [ ] Generate collection, visual QA every token, rarity report
+- [x] NaaNime-FlareResolve: stick-fight scene engine + 11 original scenes x 2 editions (22 tokens)
+- [x] Review build (1080p MP4 / 768 GIF) sent to user
+- [ ] Apply user's review notes
+- [ ] Final build: 2160 MP4, 1024 GIF, 4096 still (~80 min on 2 cores)
+- [ ] Recipient address from user
 - [ ] Host (GitHub Pages / Pinata), Coston2 dry run → verify in wallet → Flare
 - [ ] Decide fix for Flare genesis broken images
 

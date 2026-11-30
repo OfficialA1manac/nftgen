@@ -15,4 +15,6 @@
 - Vault source restored (was gitignored). Rig + actions + fx shipped. 37/37 tests.
 - Flare genesis (0x7B2e…05c3, 2 tokens): metadata `image` points at `MagicWebb/naanime-vault` → 404. Needs restore of that path or setBaseURI to fixed metadata.
 - Coston2 genesis resolves on `nftgen/vault`.
-- Waiting on: user's character context + count for the real collection.
+- NaaNime-FlareResolve (22 tokens = 11 scenes x 2 editions): `art/stick.js`, `art/sceneRender.js`, `art/scenes.js`, `scripts/flare-resolve.js` (`npm run flare-resolve [-- --preview]`). Output `output/naanime-flareresolve/`. image=GIF, animation_url=MP4 (H.264 High, yuv420p, faststart), still_image=PNG. Symbol default NAAFR.
+- Characters are original (user's refs were licensed anime + Alan Becker crew; built original equivalents).
+- Waiting on: review notes, recipient address.
