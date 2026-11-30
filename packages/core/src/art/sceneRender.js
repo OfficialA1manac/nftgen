@@ -8,14 +8,15 @@
 import { n } from './geometry.js';
 import { css, hsl, shade, tint } from '../util/color.js';
 import { solvePose, vec } from './rig.js';
-import { poseAtSmooth } from './actions.js';
+import { buildTrack, sampleTrack } from './track.js';
 import { drawStick, stickSkeleton, stickJoint, GROUND } from './stick.js';
 import { renderFx, fxDefs, window as win } from './fx.js';
 
 const { v, add, sub, mul, lerpV, norm, len } = vec;
 const TAU = Math.PI * 2;
 const W = 1000, H = 1000;
-export const HORIZON = 690;
+// High horizon: fighters are always read against the plain ground colour.
+export const HORIZON = 300;
 
 function rnd(seed, i) {
   let x = (seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0;
@@ -28,6 +29,21 @@ const lerp = (a, b, u) => a + (b - a) * u;
 
 // ------------------------------------------------------------------ arenas
 // Each arena returns { sky, far, ground } SVG; `far` is parallaxed by the camera.
+/** The stage: flat ground, dark sky, soft horizon. Nothing competes with the fighters. */
+function flatStage(pal, t, seed) {
+  const g = pal.ground, hz = HORIZON;
+  const patches = [];
+  for (let i = 0; i < 14; i++) {
+    const y = hz + 60 + Math.pow(rnd(seed, i), 1.3) * 900, x = -900 + rnd(seed, i + 3) * 2800;
+    patches.push(`<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(260 + rnd(seed, i + 6) * 420)}" ry="${n(18 + (y - hz) * 0.05)}" fill="${css(rnd(seed, i + 9) > 0.5 ? tint(g, 1.04) : shade(g, 1.05))}" fill-opacity=".4"/>`);
+  }
+  return `<rect x="-3000" y="-3000" width="7000" height="${3000 + hz}" fill="${css(pal.sky0)}"/>
+    <rect x="-3000" y="${hz}" width="7000" height="4000" fill="url(#ground)"/>
+    ${patches.join('')}
+    <rect x="-3000" y="${hz - 70}" width="7000" height="140" fill="url(#haze)"/>
+    <rect x="-3000" y="${hz - 6}" width="7000" height="12" fill="${css(tint(g, 1.5))}" fill-opacity=".35" filter="url(#glow-soft)"/>`;
+}
+
 const ARENAS = {
   // Green highlands - the painted look of the reference fights.
   highlands(pal, t, seed) {
@@ -466,23 +482,20 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1, warp = tru
   const raw = ((t % 1) + 1) % 1;
   const phase = warp ? hitStopWarp(scene)(raw) : raw;
   const pal = scene.palette;
-  const arena = (ARENAS[scene.arena] ?? ARENAS.wasteland)(pal, phase, seed);
+  const arena = { sky: '', far: '', front: '', ground: flatStage(pal, phase, seed) };
 
   // Resolve every actor at t (and a little earlier for velocity / smears).
   const actors = scene.actors.map((a) => {
     const sk = stickSkeleton(a.scale ?? 1);
-    const clip = { keys: a.keys };
-    // Follow-through: hands and head trail the body by a fraction of a frame
-    // pair, so motion flows from the hips outward instead of moving rigidly.
-    const LAG = 0.011;
+    const track = buildTrack(a, sk, (scene.frames ?? 96) / (scene.fps ?? 24));
     const cache = new Map();
     const solveAt = (tt) => {
       const key = Math.round((((tt % 1) + 1) % 1) * 1e5);
       if (cache.has(key)) return cache.get(key);
-      const pose = poseAtSmooth(clip, tt);
-      const lag = poseAtSmooth(clip, tt - LAG);
-      pose.hF = lag.hF; pose.hB = lag.hB; pose.head = lag.head;
-      const r = { pose, J: solvePose(pose, sk) };
+      const pose = sampleTrack(track, tt);
+      const J = solvePose(pose, sk);
+      J.bend = pose.bend ?? 0;
+      const r = { pose, J };
       cache.set(key, r);
       return r;
     };
@@ -632,6 +645,12 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1, warp = tru
   // Camera. Variant 2 editions mirror the whole picture.
   const mirror = scene.mirror ? 'translate(1000 0) scale(-1 1)' : '';
   const cam = interpCamera(scene.camera, phase);
+  // Impact cut-ins: like the reference, the biggest hits cut to a tilted close-up.
+  (scene.fx ?? []).filter((e) => e.type === 'impact' && (e.size ?? 1) >= 1.2).forEach((ev, k) => {
+    if (phase < ev.at - 0.008 || phase > ev.at + 0.04) return;
+    const pt = jointOf(ev.actor ?? 0, ev.joint, ev.at);
+    cam.x = pt.x; cam.y = pt.y + 10; cam.z = 2.0; cam.r = k % 2 ? -9 : 9;
+  });
   // Handheld drift (integer frequencies keep the loop seamless).
   cam.x += Math.sin(phase * TAU) * 5 + Math.sin(phase * TAU * 3 + 1) * 2;
   cam.y += Math.sin(phase * TAU * 2 + 2) * 3;
@@ -644,10 +663,10 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1, warp = tru
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${W} ${H}">
 <defs>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(pal.sky0)}"/><stop offset=".7" stop-color="${css(pal.sky1)}"/><stop offset="1" stop-color="${css(pal.sky2 ?? pal.sky1)}"/></linearGradient>
-  <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(tint(pal.ground, 1.15))}"/><stop offset="1" stop-color="${css(shade(pal.ground, 1.9))}"/></linearGradient>
+  <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(tint(pal.ground, 1.12))}"/><stop offset=".25" stop-color="${css(pal.ground)}"/><stop offset="1" stop-color="${css(shade(pal.ground, 1.25))}"/></linearGradient>
   <linearGradient id="groundCam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(tint(pal.ground, 1.15))}" stop-opacity="0"/><stop offset=".05" stop-color="${css(tint(pal.ground, 1.15))}"/><stop offset="1" stop-color="${css(shade(pal.ground, 1.9))}"/></linearGradient>
-  <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(pal.haze ?? pal.sky2 ?? pal.sky1)}" stop-opacity="0"/><stop offset=".8" stop-color="${css(pal.haze ?? pal.sky2 ?? pal.sky1)}" stop-opacity=".75"/><stop offset="1" stop-color="${css(pal.haze ?? pal.sky2 ?? pal.sky1)}" stop-opacity="0"/></linearGradient>
-  <radialGradient id="vig" cx=".5" cy=".5" r=".72"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+  <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${css(pal.haze ?? pal.sky2 ?? pal.sky1)}" stop-opacity="0"/><stop offset=".5" stop-color="${css(pal.haze ?? pal.sky2 ?? pal.sky1)}" stop-opacity=".8"/><stop offset="1" stop-color="${css(pal.haze ?? pal.sky2 ?? pal.sky1)}" stop-opacity="0"/></linearGradient>
+  <radialGradient id="vig" cx=".5" cy=".5" r=".72"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>
   <radialGradient id="realm-core" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".2" stop-color="${css(hsl(230, 90, 70))}" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
   <filter id="glow-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
   <filter id="glow-big" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>

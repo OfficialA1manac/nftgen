@@ -18,7 +18,7 @@ const DEG = Math.PI / 180;
 export function stickSkeleton(scale = 1) {
   const s = scale;
   return {
-    build: 'stick', s, sw: 5 * s, hw: 7 * s, k: 1,
+    build: 'stick', s, sw: 17 * s, hw: 9 * s, k: 1,
     thigh: 150 * s, shin: 146 * s, ankleH: 14 * s,
     spine: 172 * s, upper: 112 * s, fore: 106 * s,
     headR: 50 * s, limbW: 17 * s,
@@ -137,7 +137,7 @@ function limbPath(a, b, c, w, col, taper = 0.86) {
 function handShape(at, from, shape, W, col) {
   const d = norm(sub(at, from));
   const ang = Math.atan2(d.y, d.x) / DEG;
-  const L = W * 1.55, T = W * 1.12;
+  const L = W * 1.35, T = W * 1.02;
   let g;
   switch (shape) {
     case 'open':  // flat palm with fingers together + thumb
@@ -218,13 +218,20 @@ export function drawStick(ctx) {
     out.push(handShape(J.handB, J.elbowB, pose.handB, W * 0.92, cb));
   }
 
-  // Torso: one stroke from pelvis to neck, slightly wider at the chest.
-  const chest = lerpV(J.pelvis, J.neck, 0.72);
-  out.push(`<path d="M${P(J.pelvis)}L${P(chest)}L${P(J.neck)}" fill="none" stroke="${c}" stroke-width="${n(W * 2.3)}" stroke-linecap="round" stroke-linejoin="round"/>`);
-  out.push(`<path d="M${P(lerpV(J.pelvis, J.neck, 0.45))}L${P(lerpV(J.pelvis, J.neck, 0.85))}" fill="none" stroke="${c}" stroke-width="${n(W * 2.6)}" stroke-linecap="round"/>`);
-  if (st.coat) out.push(`<path d="M${P(lerpV(J.pelvis, J.neck, -0.04))}L${P(lerpV(J.pelvis, J.neck, 0.97))}" fill="none" stroke="${css(st.coat)}" stroke-width="${n(W * 2.9)}" stroke-linecap="round"/>`);
-  if (st.shirt) out.push(`<path d="M${P(lerpV(J.pelvis, J.neck, 0.25))}L${P(lerpV(J.pelvis, J.neck, 0.95))}" fill="none" stroke="${css(st.shirt)}" stroke-width="${n(W * 1.0)}" stroke-linecap="round"/>`);
-  if (st.belt) out.push(`<path d="M${P(lerpV(J.pelvis, J.neck, 0.07))}L${P(lerpV(J.pelvis, J.neck, 0.15))}" fill="none" stroke="${css(st.belt)}" stroke-width="${n(W * 2.5)}"/>`);
+  // Torso: curved spine (line of action) with real shoulder mass.
+  const sdir = norm(sub(J.neck, J.pelvis)), sn = v(-sdir.y, sdir.x);
+  const bendPx = Math.max(-30, Math.min(30, (J.bend ?? 0) * 0.9)) * sk.s;
+  const spineC = add(lerpV(J.pelvis, J.neck, 0.5), mul(sn, bendPx * 2));
+  const spine = `M${P(J.pelvis)}Q${P(spineC)} ${P(J.neck)}`;
+  const chestPt = add(lerpV(J.pelvis, J.neck, 0.72), mul(sn, bendPx * 0.8));
+  out.push(`<path d="${spine}" fill="none" stroke="${c}" stroke-width="${n(W * 2.5)}" stroke-linecap="round"/>`);
+  out.push(`<path d="M${P(add(chestPt, mul(sdir, -W * 0.9)))}L${P(lerpV(chestPt, J.neck, 0.7))}" fill="none" stroke="${c}" stroke-width="${n(W * 3.3)}" stroke-linecap="round"/>`);
+  out.push(`<path d="M${P(J.shB)}L${P(J.shF)}" fill="none" stroke="${c}" stroke-width="${n(W * 2.3)}" stroke-linecap="round"/>`);
+  out.push(`<path d="M${P(J.neck)}L${P(lerpV(J.neck, hc, 0.5))}" fill="none" stroke="${c}" stroke-width="${n(W * 1.5)}" stroke-linecap="round"/>`);
+  const spineAt = (u) => { const q = 1 - u; return v(q * q * J.pelvis.x + 2 * q * u * spineC.x + u * u * J.neck.x, q * q * J.pelvis.y + 2 * q * u * spineC.y + u * u * J.neck.y); };
+  if (st.coat) out.push(`<path d="${spine}" fill="none" stroke="${css(st.coat)}" stroke-width="${n(W * 3.1)}" stroke-linecap="round"/><path d="M${P(J.shB)}L${P(J.shF)}" fill="none" stroke="${css(st.coat)}" stroke-width="${n(W * 2.6)}" stroke-linecap="round"/>`);
+  if (st.shirt) out.push(`<path d="M${P(spineAt(0.3))}L${P(spineAt(0.6))}L${P(spineAt(0.93))}" fill="none" stroke="${css(st.shirt)}" stroke-width="${n(W * 1.0)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  if (st.belt) out.push(`<path d="M${P(spineAt(0.06))}L${P(spineAt(0.14))}" fill="none" stroke="${css(st.belt)}" stroke-width="${n(W * 2.7)}"/>`);
 
   // Front leg.
   out.push(smear(J.ankleF, prevJ?.ankleF ?? J.ankleF, c));

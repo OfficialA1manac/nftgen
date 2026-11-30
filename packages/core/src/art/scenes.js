@@ -99,7 +99,7 @@ export const SCENES = {
     title: 'Boundless Realm', frames: 96, fps: 24, still: 0.58, arena: 'city',
     lore: 'He opened his hand, and the world became a place where only he was allowed to move.',
     actors: [
-      { name: 'Sorai the Unbound', x: 300, dir: 1, z: 3, style: { color: C(200, 30, 88), eyes: 'glow', eyeColor: C(196, 100, 70), glowEyes: 0.8, auraHue: 205, coat: C(222, 40, 12), shortSleeve: false },
+      { name: 'Sorai the Unbound', x: 300, dir: 1, z: 3, calm: true, style: { color: C(200, 30, 88), eyes: 'glow', eyeColor: C(196, 100, 70), glowEyes: 0.8, auraHue: 205, coat: C(222, 40, 12), shortSleeve: false },
         keys: [
           K(0, { root: [0, 4], lean: 0, hF: [30, 170], hB: [-30, 170], handF: 'open', handB: 'open', fF: [40, 0], fB: [-40, 0] }),
           K(0.18, { root: [0, 4], lean: 0, hF: [30, 170], hB: [-30, 170], handF: 'open', handB: 'open', fF: [40, 0], fB: [-40, 0] }),
@@ -341,7 +341,7 @@ export const SCENES = {
     title: 'Abyss Core', frames: 96, fps: 24, still: 0.5, arena: 'wasteland',
     lore: 'He hid in the shadows so long the shadows started taking orders.',
     actors: [
-      { name: 'Yami Kurou', x: 330, dir: 1, z: 4, style: { color: C(250, 20, 6), eyes: 'glow', eyeColor: C(270, 100, 70), glowEyes: 0.7, auraHue: 272, coat: C(250, 25, 4), shirt: C(0, 0, 86), weapon: 'katana', bladeColor: C(272, 40, 62), bladeGlow: C(275, 100, 78), hiltColor: C(270, 40, 20) },
+      { name: 'Yami Kurou', x: 330, dir: 1, z: 4, calm: true, style: { color: C(250, 20, 6), eyes: 'glow', eyeColor: C(270, 100, 70), glowEyes: 0.7, auraHue: 272, coat: C(250, 25, 4), shirt: C(0, 0, 86), weapon: 'katana', bladeColor: C(272, 40, 62), bladeGlow: C(275, 100, 78), hiltColor: C(270, 40, 20) },
         keys: [
           K(0, { root: [0, 6], lean: 2, hF: [60, 150], hB: [-30, 170], handB: 'open', fF: [40, 0], fB: [-40, 0], katana: 70 }),
           K(0.16, { root: [90, 6], lean: 2, hF: [60, 150], hB: [-30, 170], handB: 'open', fF: [140, 0], fB: [40, 0], katana: 70 }),
@@ -383,7 +383,7 @@ export const SCENES = {
           K(0.86, { root: [520, 40], lean: 26, hF: [190, 60], hB: [240, 70], fF: [620, 0], fB: [440, 0], katana: 20, xray: 0 }),
           K(1, { hF: [60, 40], hB: [110, 30], katana: -40 }),
         ] },
-      { name: 'Ragen the Iron Lotus', x: 740, dir: -1, z: 2, style: { color: C(290, 30, 36), eyes: 'angry', eyeColor: C(52, 100, 60), glowEyes: 1, bandages: C(0, 0, 90), auraHue: 290, pants: C(240, 30, 14), belt: C(0, 0, 90) },
+      { name: 'Ragen the Iron Lotus', x: 740, dir: -1, z: 2, style: { color: C(292, 42, 28), eyes: 'angry', eyeColor: C(52, 100, 60), glowEyes: 1, bandages: C(0, 0, 90), auraHue: 290, pants: C(240, 30, 14), belt: C(0, 0, 90) },
         keys: [
           K(0, { root: [0, 20], lean: 10 }),
           K(0.2, { root: [90, 16], lean: 24, hF: [220, -50], fF: [180, 0], fB: [30, 0], face: { shout: 0.8 } }, 'out'),
@@ -498,39 +498,15 @@ export const SCENES = {
 };
 
 /** Arena palettes per variant: [A = first edition, B = second edition]. */
+// Stage palettes [edition I, edition II]: mid-tone ground so both dark and
+// bright fighters read cleanly, near-black sky, pale horizon haze.
+const stage = (gh, gs, gl, sh, ss, sl) => ({ ground: C(gh, gs, gl), sky0: C(sh, ss, sl), sky1: C(sh, ss, sl + 4), haze: C(gh, gs * 0.7, Math.min(84, gl + 22)), glow: C(gh, 80, 66) });
 export const PALETTES = {
-  highlands: [
-    { sky0: C(208, 75, 52), sky1: C(200, 70, 72), sky2: C(192, 60, 86), cloud: C(0, 0, 100), cloudShade: C(205, 45, 82),
-      far: C(208, 30, 66), farLit: C(205, 35, 80), farDark: C(214, 28, 54),
-      mid: C(96, 48, 46), midLit: C(84, 62, 58), midDark: C(120, 34, 30),
-      ground: C(82, 56, 48), haze: C(195, 50, 86), glow: C(60, 90, 70) },
-    { sky0: C(250, 45, 26), sky1: C(16, 70, 60), sky2: C(34, 90, 74), cloud: C(30, 100, 88), cloudShade: C(330, 35, 56),
-      far: C(270, 22, 42), farLit: C(14, 55, 62), farDark: C(262, 26, 30),
-      mid: C(150, 25, 26), midLit: C(40, 55, 44), midDark: C(170, 30, 16),
-      ground: C(60, 34, 34), haze: C(24, 80, 72), glow: C(30, 100, 70) },
-  ],
-  wasteland: [
-    { sky0: C(205, 55, 56), sky1: C(32, 55, 74), sky2: C(36, 70, 82), cloud: C(40, 60, 96), cloudShade: C(20, 30, 74),
-      far: C(22, 32, 52), farLit: C(28, 52, 68), farDark: C(16, 26, 38),
-      mid: C(24, 40, 40), midLit: C(30, 56, 54), midDark: C(16, 34, 26),
-      ground: C(30, 40, 48), haze: C(34, 60, 80), glow: C(30, 80, 60) },
-    { sky0: C(225, 50, 10), sky1: C(232, 36, 24), sky2: C(214, 34, 38), cloud: C(214, 30, 52), cloudShade: C(228, 30, 30),
-      far: C(226, 28, 20), farLit: C(214, 30, 34), farDark: C(232, 30, 13),
-      mid: C(222, 18, 18), midLit: C(212, 20, 28), midDark: C(232, 22, 11),
-      ground: C(220, 16, 24), haze: C(210, 30, 36), glow: C(200, 80, 70) },
-  ],
-  city: [
-    { sky0: C(12, 60, 14), sky1: C(18, 70, 34), sky2: C(30, 80, 52), far: C(10, 30, 9), farLit: C(18, 40, 18), ground: C(15, 20, 20), haze: C(22, 60, 40), windows: C(40, 90, 60), smoke: C(10, 20, 10), glow: C(30, 90, 60) },
-    { sky0: C(250, 50, 8), sky1: C(260, 40, 20), sky2: C(285, 40, 34), far: C(250, 30, 6), farLit: C(262, 30, 14), ground: C(250, 12, 18), haze: C(280, 40, 30), windows: C(190, 90, 66), smoke: C(250, 20, 8), glow: C(190, 90, 66) },
-  ],
-  forest: [
-    { sky0: C(230, 50, 8), sky1: C(222, 46, 18), sky2: C(210, 40, 26), far: C(225, 40, 5), ground: C(200, 20, 14), haze: C(215, 40, 26), moon: C(50, 50, 90), glow: C(90, 90, 70) },
-    { sky0: C(275, 40, 7), sky1: C(300, 34, 16), sky2: C(330, 40, 26), far: C(280, 40, 4), ground: C(290, 16, 13), haze: C(320, 40, 26), moon: C(0, 70, 80), glow: C(330, 90, 72) },
-  ],
-  courtyard: [
-    { sky0: C(210, 60, 60), sky1: C(30, 80, 76), sky2: C(36, 90, 82), cloud: C(40, 100, 97), cloudShade: C(20, 50, 80), far: C(220, 30, 42), farLit: C(28, 50, 64), farDark: C(228, 30, 32), ground: C(28, 46, 38), haze: C(36, 80, 86), sun: C(36, 100, 76), glow: C(40, 90, 70) },
-    { sky0: C(240, 40, 16), sky1: C(18, 70, 46), sky2: C(28, 80, 60), cloud: C(20, 80, 70), cloudShade: C(300, 30, 34), far: C(250, 30, 14), farLit: C(16, 50, 34), farDark: C(250, 30, 9), ground: C(22, 40, 24), haze: C(20, 70, 50), sun: C(14, 90, 60), glow: C(20, 90, 60) },
-  ],
+  highlands: [stage(24, 30, 40, 265, 18, 12), stage(200, 16, 42, 222, 30, 10)],
+  wasteland: [stage(18, 26, 42, 250, 16, 12), stage(42, 22, 46, 20, 30, 9)],
+  city: [stage(30, 16, 46, 350, 30, 10), stage(250, 12, 44, 262, 35, 9)],
+  forest: [stage(205, 16, 46, 226, 35, 8), stage(285, 12, 44, 292, 30, 8)],
+  courtyard: [stage(36, 34, 52, 215, 30, 14), stage(16, 32, 46, 250, 25, 11)],
 };
 
 /**
