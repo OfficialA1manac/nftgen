@@ -5,7 +5,7 @@
 // finished buffers back.
 
 import { parentPort } from 'node:worker_threads';
-import { renderSVG } from '../art/scene.js';
+import { renderSVG, stillPhase } from '../art/scene.js';
 import { rasterize } from './raster.js';
 import { renderAnimatedGif, renderFrames, encodeApng } from './animate.js';
 
@@ -24,8 +24,9 @@ parentPort.on('message', (job) => {
       result.image = gif;
       result.ext = 'gif';
       // The still is the marketplace thumbnail / fallback, so it gets the full
-      // still-image resolution rather than the (smaller) animation size.
-      const svg = renderSVG(token, { t: 0, size: imageSize });
+      // still-image resolution rather than the (smaller) animation size, and
+      // shows the action's key pose (frame 0 is the neutral stance).
+      const svg = renderSVG(token, { t: stillPhase(token), size: imageSize });
       result.still = rasterize(svg, imageSize).png;
       if (formats?.svg) result.svg = svg;
     } else {

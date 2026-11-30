@@ -11,6 +11,12 @@ import { faceDefs, head, eyes, nose, mouth, markings } from './face.js';
 import { outfitDefs, body, headwear, eyewear } from './outfit.js';
 import { backgroundDefs, background, auraBack, auraFront, companion, frame, grade, rimLight } from './effects.js';
 import { css } from '../util/color.js';
+import { skeleton, solvePose, drawFigure, bodyDefs, GROUND, BASE_X } from './rig.js';
+
+/** Figure + effects scale about the ground point - sized for wallet thumbnails. */
+const FIG_SCALE = 1.16;
+import { actionOf, poseAt, faceAt } from './actions.js';
+import { renderFx, fxDefs } from './fx.js';
 
 const TAU = Math.PI * 2;
 
@@ -80,6 +86,13 @@ function defs(p, uid, traits) {
     ${hairDefs(p, uid)}
     ${faceDefs(p, uid, traits)}
     ${outfitDefs(p, uid)}
+    ${bodyDefs(p, uid)}
+    ${fxDefs(p, uid)}
+    <linearGradient id="floor-${uid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".35" stop-color="#000" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+    </linearGradient>
     <filter id="soft-${uid}" x="-30%" y="-30%" width="160%" height="160%">
       <feGaussianBlur stdDeviation="10"/>
     </filter>
@@ -90,11 +103,19 @@ function defs(p, uid, traits) {
   </defs>`;
 }
 
+/** Loop phase used for still images: the action's key pose. */
+export function stillPhase(token) {
+  return actionOf(token.traits?.motion?.id).still ?? 0;
+}
+
 /**
  * Render one frame.
  *
+ * Animated tokens play their action at loop phase `t`. Static tokens always
+ * render the action's key pose, so `t` only drives ambient background motion.
+ *
  * @param {object} token   { character, traits, dnaHash, animated }
- * @param {object} opts    { t, size, background }
+ * @param {object} opts    { t, size }
  * @returns {string} standalone SVG document
  */
 export function renderSVG(token, { t = 0, size = 1024 } = {}) {
@@ -105,39 +126,103 @@ export function renderSVG(token, { t = 0, size = 1024 } = {}) {
   const p = buildPalette(character, traits, seed);
   p.uid = uid;
 
-  const m = motionState(token.animated ? traits.motion?.id : null, t);
+  const action = actionOf(traits.motion?.id);
+  const phase = token.animated ? ((t % 1) + 1) % 1 : (action.still ?? 0);
+  const sk = skeleton(character.build ?? 'average');
 
-  const build = character.build ?? 'average';
-  const figureY = m.bob - m.rise;
+  // Joint sampler (memoised per phase) for trails and effect anchors.
+  const cache = new Map();
+  const solveAt = (tt) => {
+    const key = Math.round((((tt % 1) + 1) % 1) * 10000);
+    if (!cache.has(key)) {
+      const pose = poseAt(action, tt);
+      cache.set(key, { pose, J: solvePose(pose, sk) });
+    }
+    return cache.get(key);
+  };
+  const jointAt = (name, tt) => {
+    const { pose, J } = solveAt(tt);
+    if (name === 'hands') return { x: (J.handF.x + J.handB.x) / 2, y: (J.handF.y + J.handB.y) / 2 };
+    if (name === 'chest') return { x: J.neck.x * 0.6 + J.pelvis.x * 0.4, y: J.neck.y * 0.6 + J.pelvis.y * 0.4 };
+    if (name === 'tip') {
+      const r = ((pose.katana ?? 0) * Math.PI) / 180;
+      const h = { x: (J.handF.x + J.handB.x) / 2, y: (J.handF.y + J.handB.y) / 2 };
+      return { x: h.x + Math.cos(r) * 240, y: h.y + Math.sin(r) * 240 };
+    }
+    return J[name] ?? J.pelvis;
+  };
 
-  const glitchLayer = m.glitch > 0.5 ? glitch(p, seed) : '';
+  const { pose, J } = solveAt(phase);
+  const prev = solveAt(phase - 0.03).J;
+  const vel = { x: (J.pelvis.x - prev.pelvis.x) * 6 + (J.neck.x - prev.neck.x) * 2, y: (J.pelvis.y - prev.pelvis.y) * 4 };
+  if (!token.animated) { vel.x *= 0.5; vel.y *= 0.5; }
 
-  const figure = `
-    <g transform="translate(0 ${n(figureY)}) translate(${CX} 500) scale(${n(m.scale)}) translate(${-CX} -500)">
-      ${backHair(p, traits.hairStyle?.id ?? character.hairStyle, build, m.sway)}
-      ${head(p, build)}
-      ${rimLight(p, build)}
-      ${body(p, traits, build, { breathe: m.breathe })}
-      ${eyes(p, traits, { open: m.blink, gaze: m.gaze })}
-      ${nose(p)}
-      ${mouth(p, traits, { talk: m.talk })}
-      ${markings(p, traits)}
-      ${frontHair(p, traits.hairStyle?.id ?? character.hairStyle, m.sway)}
-      ${headwear(p, traits, m.sway)}
-      ${eyewear(p, traits)}
-    </g>`;
+  const face = faceAt(action, phase);
+  // Natural blink unless the action is controlling the eyes.
+  if (face.open == null) {
+    const d = Math.abs((((phase - 0.83) % 1) + 1.5) % 1 - 0.5);
+    face.open = token.animated && d < 0.035 ? Math.max(0.08, d / 0.035) : 1;
+  }
+
+  const fx = renderFx({ p, action, t: phase, seed, J, jointAt });
+  const opts = {
+    handF: pose.handF, handB: pose.handB, armBehind: pose.armBehind ?? '',
+    katana: action.weapon === 'katana' ? pose.katana : null,
+    katanaGlow: fx.auraBoost,
+    gauntlets: traits.weapon?.id === 'spirit-gauntlets',
+  };
+
+  const draw = (st, poseJ, faceS) => drawFigure({ p, traits, character, seed, uid, sk, J: poseJ, vel, t: st, face: faceS, opts });
+
+  // Afterimages: earlier poses, fading, tinted toward the element colour.
+  const ghosts = [];
+  for (const ev of action.fx ?? []) {
+    if (ev.type !== 'afterimage' || !token.animated) continue;
+    if (phase < ev.from || phase > ev.to) continue;
+    for (let i = 3; i >= 1; i--) {
+      const gt = phase - i * 0.035;
+      if (gt < ev.from - 0.05) continue;
+      ghosts.push(`<g opacity="${n(0.34 - i * 0.08)}">${draw(gt, solveAt(gt).J, face)}</g>`);
+    }
+  }
+
+  const height = GROUND - Math.max(J.ankleF.y, J.ankleB.y);
+  const shadowR = Math.max(50, 120 - height * 0.25);
+  const shadow = `<ellipse cx="${n(J.pelvis.x)}" cy="${GROUND + 6}" rx="${n(shadowR)}" ry="${n(shadowR * 0.18)}" fill="#000" opacity="${n(Math.max(0.12, 0.34 - height * 0.001))}"/>`;
+
+  // The portrait-era aura/companion art is centred on the old bust; re-centre on the body.
+  const cx = J.pelvis.x, cy = (J.neck.y + J.pelvis.y) / 2;
+  const auraT = `translate(${n(cx - CX)} ${n(cy - 470)})`;
+  const auraBoost = Math.max(fx.auraBoost, 0);
+
+  const shake = token.animated ? fx.shake : { x: 0, y: 0 };
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${W} ${H}" shape-rendering="geometricPrecision">
 ${defs(p, uid, traits)}
+<g transform="translate(${n(shake.x)} ${n(shake.y)})">
 ${background(p, traits, t, seed)}
-<g opacity="${n(0.55 + m.auraBoost * 0.45)}">${auraBack(p, traits, t)}</g>
-${figure}
-${glitchLayer}
-${auraFront(p, traits, t, seed)}
-${companion(p, traits, t, seed)}
+${floor(p, uid)}
+<g transform="${auraT}" opacity="${n(0.55 + auraBoost * 0.45)}">${auraBack(p, traits, t)}</g>
+<g transform="translate(${BASE_X} ${GROUND}) scale(${FIG_SCALE}) translate(${-BASE_X} ${-GROUND})">
+${fx.back}
+${shadow}
+${ghosts.join('')}
+${draw(phase, J, face)}
+<g transform="${auraT}">${auraFront(p, traits, t, seed)}</g>
+${fx.front}
+</g>
+<g transform="translate(-640 -20)">${companion(p, traits, t, seed)}</g>
 ${grade(p, uid)}
+</g>
+${fx.top}
 ${frame(p, traits, t)}
 </svg>`;
+}
+
+/** Ground plane so the figure stands on something in every scene. */
+function floor(p, uid) {
+  return `<rect x="-40" y="${GROUND - 40}" width="1080" height="${H - GROUND + 80}" fill="url(#floor-${uid})"/>
+    <path d="M-40 ${GROUND - 2}H1040" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>`;
 }
 
 /** RGB-split slices used by the Glitch Step motion. */
@@ -155,11 +240,14 @@ function glitch(p, seed) {
 
 /** Frame timings for an animated token. */
 export function animationSpec(traits) {
-  const m = traits.motion;
+  const a = actionOf(traits.motion?.id);
+  const frames = a.frames ?? traits.motion?.frames ?? 24;
+  const fps = a.fps ?? traits.motion?.fps ?? 12;
   return {
-    frames: m?.frames ?? 24,
-    fps: m?.fps ?? 12,
-    durationMs: Math.round(((m?.frames ?? 24) / (m?.fps ?? 12)) * 1000),
-    motion: m?.name ?? 'Idle Sway',
+    frames,
+    fps,
+    durationMs: Math.round((frames / fps) * 1000),
+    motion: a.name,
+    still: a.still ?? 0,
   };
 }

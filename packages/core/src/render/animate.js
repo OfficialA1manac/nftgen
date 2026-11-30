@@ -11,14 +11,16 @@
 
 import { createRequire } from 'node:module';
 import { rasterize } from './raster.js';
-import { renderSVG, animationSpec } from '../art/scene.js';
+import { renderSVG, animationSpec, stillPhase } from '../art/scene.js';
 
 const require = createRequire(import.meta.url);
 const { GIFEncoder, quantize, applyPalette } = require('gifenc');
 const UPNG = require('upng-js');
 
-const GIF_FORMAT = 'rgba4444';
-const PALETTE_SAMPLES = 5;
+// rgb565 keeps 6 bits of green / 5 of red+blue when bucketing colours, which
+// is what stops sky gradients and aura glows banding (rgba4444 visibly stepped).
+const GIF_FORMAT = 'rgb565';
+const PALETTE_SAMPLES = 8;
 
 /**
  * Render an animated token straight to an encoded GIF.
@@ -45,7 +47,7 @@ export function renderAnimatedGif(token, { size = 512, maxColors = 255 } = {}) {
 
   for (let i = 0; i < spec.frames; i++) {
     const r = frameAt(i);
-    if (i === 0) { still = r.png; width = r.width; height = r.height; }
+    if (i === 0) { width = r.width; height = r.height; }
     gif.writeFrame(applyPalette(r.rgba, palette, GIF_FORMAT), r.width, r.height, {
       palette,
       delay,
@@ -56,6 +58,8 @@ export function renderAnimatedGif(token, { size = 512, maxColors = 255 } = {}) {
   }
   gif.finish();
 
+  // The still / thumbnail is the action's key pose, not frame 0 (the stance).
+  still = rasterize(renderSVG(token, { t: stillPhase(token), size }), size).png;
   return { gif: Buffer.from(gif.bytes()), still, spec, width, height };
 }
 
@@ -72,8 +76,8 @@ export function renderFrames(token, { size = 512 } = {}) {
     const r = rasterize(renderSVG(token, { t: i / spec.frames, size }), size);
     frames.push(r.rgba);
     width = r.width; height = r.height;
-    if (i === 0) still = r.png;
   }
+  still = rasterize(renderSVG(token, { t: stillPhase(token), size }), size).png;
   return { frames, width, height, spec, still };
 }
 

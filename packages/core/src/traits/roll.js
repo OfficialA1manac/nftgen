@@ -68,7 +68,9 @@ export function rollToken({ character, seed, animated = false, locked = {} }) {
     traits[layer.id] = rng.weighted(weighFor(layer.options, character));
   }
 
-  if (animated) {
+  // Every token performs an action: animated tokens play it, stills freeze
+  // on its key pose.
+  {
     const forced = locked.motion && optionById('motion', locked.motion);
     traits.motion = forced || rng.weighted(MOTION_LAYER.options);
   }
@@ -90,12 +92,14 @@ function applyCoherence(traits, rng) {
   if (traits.eyewear?.id === 'shades' && ['runic', 'starfield'].includes(traits.eyeTrait?.id)) {
     traits.eyewear = optionById('eyewear', 'none');
   }
-  // Overload aura implies at least a visible element; never pair with Dormant.
-  if (traits.motion?.id === 'element-surge' && traits.aura?.id === 'none') {
+  // The iaido slash is a sword technique - it needs the sword.
+  if (traits.motion?.id === 'iaido-slash') traits.weapon = optionById('weapon', 'katana');
+  // Energy techniques read as broken with a Dormant aura.
+  if (['spirit-cannon', 'power-up'].includes(traits.motion?.id) && traits.aura?.id === 'none') {
     traits.aura = optionById('aura', 'faint');
   }
-  // Ascension is the top motion; give it an aura worth ascending with.
-  if (traits.motion?.id === 'ascension' && TIER_RANK[traits.aura?.tier] < TIER_RANK.rare) {
+  // Awakening is the top action; give it an aura worth awakening with.
+  if (traits.motion?.id === 'awakening' && TIER_RANK[traits.aura?.tier] < TIER_RANK.rare) {
     traits.aura = optionById('aura', 'surging');
   }
   // Fox ears under a crown looks like a stacking bug.

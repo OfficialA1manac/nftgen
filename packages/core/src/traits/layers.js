@@ -149,6 +149,14 @@ export const LAYERS = [
     ],
   },
   {
+    id: 'weapon', name: 'Weapon', options: [
+      o('none', 'None', 300),
+      o('katana', 'Katana', 60, 'uncommon'),
+      o('bo-staff', 'Bo Staff', 40, 'uncommon'),
+      o('spirit-gauntlets', 'Spirit Gauntlets', 16, 'epic'),
+    ],
+  },
+  {
     id: 'companion', name: 'Companion', options: [
       o('none', 'None', 300),
       o('paper-crane', 'Paper Crane', 45, 'uncommon'),
@@ -168,17 +176,25 @@ export const LAYERS = [
   },
 ];
 
-/** Motion layer — only rolled for animated tokens. */
+/**
+ * Action layer - what the character is doing. Every token has one: animated
+ * tokens play the full loop, stills freeze on the clip's key pose. `frames`
+ * and `fps` mirror the clip in art/actions.js.
+ */
 export const MOTION_LAYER = {
-  id: 'motion', name: 'Motion', options: [
-    o('idle-sway', 'Idle Sway', 100, 'common', { fps: 12, frames: 24 }),
-    o('breath', 'Slow Breath', 90, 'common', { fps: 12, frames: 24 }),
-    o('hair-drift', 'Hair Drift', 80, 'common', { fps: 14, frames: 28 }),
-    o('aura-pulse', 'Aura Pulse', 60, 'uncommon', { fps: 14, frames: 28 }),
-    o('petal-fall', 'Petal Fall', 50, 'uncommon', { fps: 15, frames: 30 }),
-    o('glitch-step', 'Glitch Step', 26, 'rare', { fps: 16, frames: 32 }),
-    o('element-surge', 'Element Surge', 14, 'epic', { fps: 16, frames: 32 }),
-    o('ascension', 'Ascension', 5, 'mythic', { fps: 18, frames: 36 }),
+  id: 'motion', name: 'Action', options: [
+    o('battle-stance', 'Battle Stance', 100, 'common', { fps: 12, frames: 24 }),
+    o('one-two', 'One-Two Combo', 90, 'common', { fps: 15, frames: 30 }),
+    o('victory-sign', 'Victory Pose', 80, 'common', { fps: 15, frames: 30 }),
+    o('taunt', 'Come At Me', 70, 'common', { fps: 14, frames: 28 }),
+    o('crescent-kick', 'Crescent Kick', 60, 'uncommon', { fps: 16, frames: 32 }),
+    o('power-up', 'Power Up', 52, 'uncommon', { fps: 18, frames: 36 }),
+    o('flash-step', 'Flash Step', 34, 'rare', { fps: 15, frames: 30 }),
+    o('iaido-slash', 'Iaido Slash', 30, 'rare', { fps: 16, frames: 32 }),
+    o('rising-dragon', 'Rising Dragon', 16, 'epic', { fps: 18, frames: 36 }),
+    o('spirit-cannon', 'Spirit Cannon', 14, 'epic', { fps: 20, frames: 40 }),
+    o('sky-barrage', 'Sky Barrage', 7, 'legendary', { fps: 20, frames: 40 }),
+    o('awakening', 'Awakening', 3, 'mythic', { fps: 20, frames: 48 }),
   ],
 };
 

@@ -29,14 +29,15 @@ const TRAIT_LABELS = {
   aura: 'Aura',
   companion: 'Companion',
   frame: 'Frame',
-  motion: 'Motion',
+  weapon: 'Weapon',
+  motion: 'Action',
 };
 
 /** Order attributes appear in - marketplaces render them in array order. */
 const TRAIT_ORDER = [
   'background', 'lighting', 'outfit', 'hairStyle', 'hairFinish',
   'eyeStyle', 'eyeTrait', 'expression', 'marking', 'headwear',
-  'eyewear', 'aura', 'companion', 'frame', 'motion',
+  'eyewear', 'weapon', 'aura', 'companion', 'frame', 'motion',
 ];
 
 /**
@@ -54,7 +55,7 @@ function describe(token) {
   const el = ELEMENTS[character.element] ?? ELEMENTS.spirit;
   const scene = traits.background?.name ?? 'the city';
   const outfit = traits.outfit?.name ?? 'street clothes';
-  const motion = animated ? ` Captured mid-motion: ${traits.motion?.name}.` : '';
+  const motion = traits.motion ? ` ${animated ? 'Captured mid-action' : 'Frozen in the moment'}: ${traits.motion.name}.` : '';
   const aura = traits.aura && traits.aura.id !== 'none'
     ? ` Their ${el.name} aura reads ${traits.aura.name.toLowerCase()}.`
     : '';
@@ -147,6 +148,7 @@ export function buildTokenMetadata(token, cfg) {
     characterSource: character.source,
     element: character.element,
     animated,
+    action: traits.motion?.id,
     ...(animated ? { motion: traits.motion?.id, frames: traits.motion?.frames, fps: traits.motion?.fps } : {}),
     quality: cfg.quality ?? 'standard',
     imageSha256: cfg.imageSha256,   // verify what any host serves against this
