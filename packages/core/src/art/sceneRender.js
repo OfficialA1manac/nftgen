@@ -478,7 +478,7 @@ export function hitStopWarp(scene) {
   return fn;
 }
 
-export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1, warp = true } = {}) {
+export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1, warp = true, cutIns = true } = {}) {
   const raw = ((t % 1) + 1) % 1;
   const phase = warp ? hitStopWarp(scene)(raw) : raw;
   const pal = scene.palette;
@@ -646,7 +646,7 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1, warp = tru
   const mirror = scene.mirror ? 'translate(1000 0) scale(-1 1)' : '';
   const cam = interpCamera(scene.camera, phase);
   // Impact cut-ins: like the reference, the biggest hits cut to a tilted close-up.
-  (scene.fx ?? []).filter((e) => e.type === 'impact' && (e.size ?? 1) >= 1.2).forEach((ev, k) => {
+  (cutIns ? scene.fx ?? [] : []).filter((e) => e.type === 'impact' && (e.size ?? 1) >= 1.2).forEach((ev, k) => {
     if (phase < ev.at - 0.008 || phase > ev.at + 0.04) return;
     const pt = jointOf(ev.actor ?? 0, ev.joint, ev.at);
     cam.x = pt.x; cam.y = pt.y + 10; cam.z = 2.0; cam.r = k % 2 ? -9 : 9;

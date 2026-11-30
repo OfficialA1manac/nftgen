@@ -168,7 +168,7 @@ async function main() {
     await encodeMp4(sc, join(dirs.images, files.mp4));
     const gif = encodeGif(sc);
     await writeFile(join(dirs.images, files.gif), gif);
-    const still = rasterize(renderSceneSVG(sc, { t: sc.still, size: CFG.stillSize, seed: CFG.seed + sc.variant * 101 }), CFG.stillSize).png;
+    const still = rasterize(renderSceneSVG(sc, { t: sc.still, size: CFG.stillSize, seed: CFG.seed + sc.variant * 101, cutIns: false, warp: false }), CFG.stillSize).png;
     await writeFile(join(dirs.still, files.still), still);
 
     files.gifSha = sha256(gif);
