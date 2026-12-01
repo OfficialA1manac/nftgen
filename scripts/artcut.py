@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 
-def cutout(src_path, matte_path=None, work_height=None, coord_height=None):
+def cutout(src_path, matte_path=None, work_height=None, coord_height=None, sharpen=1.0):
     src = Image.open(src_path).convert('RGB')
     key = Image.open(matte_path).convert('RGB') if matte_path else src.copy()
     if key.size != src.size:
@@ -22,6 +22,9 @@ def cutout(src_path, matte_path=None, work_height=None, coord_height=None):
         src, key = src.resize(nsz, Image.LANCZOS), key.resize(nsz, Image.LANCZOS)
     W, H = src.size
     k = H / coord_h
+    if sharpen:
+        from PIL import ImageFilter
+        src = src.filter(ImageFilter.UnsharpMask(radius=1.4, percent=int(60 * sharpen), threshold=2))
 
     key = key.copy()
     for p in [(0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1), (W // 2, 0), (W // 2, H - 1), (0, H // 2), (W - 1, H // 2)]:

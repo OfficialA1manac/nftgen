@@ -112,13 +112,14 @@ float inside(vec2 uv) { return step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.
 const VS_QUAD = `attribute vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 
 const FS_FLAME = HEAD + `
-uniform sampler2D uNoise; uniform float uRise;
+uniform sampler2D uNoise; uniform float uRise, uRise2;
 void main() {
   vec2 r = toRef(sq());
   vec2 uv = artUV(r - disp(r));
   float d = inside(uv) > 0.5 ? texture2D(uDist, uv).r * 255.0 : 255.0;
   vec2 nuv = artUV(r);
-  float nz = texture2D(uNoise, vec2(clamp(nuv.x, 0.0, 1.0), fract(nuv.y + uRise))).r;
+  float nz = 0.62 * texture2D(uNoise, vec2(clamp(nuv.x, 0.0, 1.0), fract(nuv.y + uRise))).r
+           + 0.38 * texture2D(uNoise, vec2(fract(nuv.x * 2.0), fract(nuv.y * 2.0 + uRise2))).r;
   float reach = 24.0 + 64.0 * uP;
   float up = clamp(1.25 - r.y / uH0, 0.4, 1.25);
   float fl = clamp(1.0 - d / (reach * up * (0.15 + 1.6 * nz * nz)), 0.0, 1.0) * step(0.35, d) * uP;
@@ -160,14 +161,15 @@ void main() {
 }`;
 
 const FS_EYES = HEAD + `
-uniform vec2 uE0, uE1; uniform vec3 uCol; uniform float uFlash;
+uniform vec2 uE0, uE1; uniform vec3 uCol; uniform float uFlash, uIris;
 float eye(vec2 q, vec2 e) {
   vec2 d = (q - e) * 1080.0; float r = length(d); float P = uP;
-  float a1 = r / (2.5 + 3.5 * P), a2 = r / (8.0 + 10.0 * P);
-  float g = exp(-a1 * a1) * (0.5 + 1.2 * P) + exp(-a2 * a2) * 0.22 * P;
+  float Ri = uIris * 1080.0;                       // glow rings the iris so the black star stays visible
+  float a1 = (r - Ri) / (1.2 + 1.4 * P), a2 = r / (9.0 + 12.0 * P);
+  float g = exp(-a1 * a1) * (0.25 + 0.85 * P) + exp(-a2 * a2) * 0.25 * P * smoothstep(0.6 * Ri, 1.4 * Ri, r);
   if (P > 0.5) {
-    float L = 110.0 * P, x = -d.x, yy = d.y / 1.6;
-    g += exp(-yy * yy) * clamp(1.0 - x / L, 0.0, 1.0) * step(0.0, x) * step(x, L) * 0.8 * (P - 0.5) * 2.0;
+    float L = 110.0 * P, x = -d.x - Ri, yy = d.y / 1.6;
+    g += exp(-yy * yy) * clamp(1.0 - x / L, 0.0, 1.0) * step(-0.2 * Ri, x) * step(x, L) * 0.8 * (P - 0.5) * 2.0;
   }
   return g;
 }
@@ -262,7 +264,7 @@ async function start() {
     const sw = Math.ceil(Wc / 8), sh = Math.ceil(Hc / 8);
     fbSm = target2D(sw, sh); fbTmp = target2D(sw, sh); fbGl = target2D(sw, sh);
     // texels per reference px needed at full zoom (figure 0.9 * 1.22 of the square)
-    const need = Math.min(0.9 * 1.22 * Sq / CFG.H0, artImg.height / CFG.padH, maxTex / Math.max(CFG.padW, CFG.padH));
+    const need = Math.min(0.9 * (CFG.frameScale || 1) * 1.22 * Sq / CFG.H0, artImg.height / CFG.padH, maxTex / Math.max(CFG.padW, CFG.padH));
     if (!artTex || Math.abs(need - artScale) / artScale > 0.15) {
       if (artTex) gl.deleteTexture(artTex);
       artScale = need;
@@ -308,9 +310,10 @@ async function start() {
     if (sS >= 0 && sS < 0.36) { const tt = sS / CFG.loop; shx = Math.sin(tt * 977) * 6 / 1080; shy = Math.cos(tt * 613) * 4 / 1080; }
     if (Math.abs(sS - 0.1) < 0.028) flash = (1 - Math.abs(sS - 0.1) / 0.028) * 0.35;
 
-    const W0 = CFG.W0, H0 = CFG.H0, scale = 0.9 / H0, zoom = 1 + 0.22 * P, sc = scale * zoom;
+    const W0 = CFG.W0, H0 = CFG.H0, scale = 0.9 * (CFG.frameScale || 1) / H0, zoom = 1 + 0.22 * P, sc = scale * zoom;
+    const oy = CFG.frameTop != null ? CFG.frameTop : 0.975 - H0 * scale;
     const cx = (1 - W0 * scale) / 2 - (W0 * sc - W0 * scale) / 2 + shx;
-    const cy = 0.975 - H0 * scale - (H0 * sc - H0 * scale) * 0.12 + shy;
+    const cy = oy - (H0 * sc - H0 * scale) * 0.12 + shy;
     common = {
       uCanvas: [Wc, Hc], uOff: [offX, offY], uSq: Sq, uP: P, uT: t, uH0: H0, uCam: [cx, cy, sc],
       uCoat: CFG.coat, uPad: [CFG.PX, CFG.PT, CFG.padW, CFG.padH],
@@ -318,8 +321,8 @@ async function start() {
 
     gl.disable(gl.BLEND);
     const rise = (t * 3) % 1;
-    quadPass(prog.flame, fbFl, fbFl.w, fbFl.h, { uDist: distTex, uNoise: noiseTex, uRise: rise });
-    quadPass(prog.flame, fbSm, fbSm.w, fbSm.h, { uDist: distTex, uNoise: noiseTex, uRise: rise });
+    quadPass(prog.flame, fbFl, fbFl.w, fbFl.h, { uDist: distTex, uNoise: noiseTex, uRise: rise, uRise2: (t * 5) % 1 });
+    quadPass(prog.flame, fbSm, fbSm.w, fbSm.h, { uDist: distTex, uNoise: noiseTex, uRise: rise, uRise2: (t * 5) % 1 });
     const sig = 22 / 1080 * Sq / 8 / 2.5;                       // big glow sigma, in low-res texels per tap
     quadPass(prog.blur, fbTmp, fbSm.w, fbSm.h, { uTex: fbSm.tex, uStep: [sig / fbSm.w, 0] });
     quadPass(prog.blur, fbGl, fbSm.w, fbSm.h, { uTex: fbTmp.tex, uStep: [0, sig / fbSm.h] });
@@ -350,7 +353,7 @@ async function start() {
     // eye glow (follows the head's breathing) + surge flash
     gl.blendFunc(gl.ONE, gl.ONE);
     const eyes = CFG.eyes.map(([ex, ey]) => { const [dx, dy] = disp(ex, ey, P, t); return [cx + (ex + dx) * sc, cy + (ey + dy) * sc]; });
-    quadPass(prog.eyes, null, Wc, Hc, { uE0: eyes[0], uE1: eyes[1] || eyes[0], uCol: CFG.col, uFlash: flash });
+    quadPass(prog.eyes, null, Wc, Hc, { uE0: eyes[0], uE1: eyes[1] || eyes[0], uCol: CFG.col, uFlash: flash, uIris: (CFG.irisR || 5.85) * sc });
 
     // vignette
     gl.blendFunc(gl.DST_COLOR, gl.ZERO);

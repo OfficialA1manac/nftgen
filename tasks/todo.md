@@ -34,3 +34,8 @@
 - [x] Metadata draft: collections/naanime/characters/001-kurogane-rai.json
 - [ ] Creator answers: wallet, editions/rarity, contract, royalties, links -> finalize metadata + contractURI
 - [ ] Deploy (creator-signed), pin to IPFS, mint, verify live on explorer + marketplace
+- [x] Bandana tied under the hair (locks fall over it); black star pupils repainted at x4 (kurogane_v3_eyes.py)
+- [x] Quality: ring eye-glow (stars stay visible), 2-octave flame noise, sharpen pass, closer framing (--frame-scale 1.6), crf 14, GIF 900px@24
+- [x] apps/launch: wallet-connect launch page (deploy / release / live check / owner tools), self-contained build
+- [x] scripts/naanime-release.py: metadata + collection.json builder
+- [x] E2E on local chain (chain 114): connect -> deploy -> release #001 -> live check all green

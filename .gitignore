@@ -8,3 +8,4 @@ node_modules/
 /data/
 /vault/
 __pycache__/
+/apps/launch/dist/

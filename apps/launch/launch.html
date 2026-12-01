@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NaaNime Launch — connect your wallet</title>
+<style>
+:root{--bg:#07080c;--card:#10131b;--line:#232838;--text:#e8ecf5;--dim:#8a93a8;--blue:#4aa8ff;--ok:#3ddc97;--warn:#ffb648;--bad:#ff5d6c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 80px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:.02em}h1 b{color:var(--blue)}
+.sub{color:var(--dim);margin:0 0 22px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;margin:0 0 16px}
+section h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#1b2233;color:var(--blue);font-size:13px;font-weight:700}
+button{background:var(--blue);color:#04121f;border:0;border-radius:10px;padding:10px 16px;font:600 14px system-ui,sans-serif;cursor:pointer}
+button.alt{background:#1b2233;color:var(--text);border:1px solid var(--line)}button.danger{background:var(--bad);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+label{display:block;color:var(--dim);font-size:12px;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.08em}
+input,select{width:100%;background:#0b0e15;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font:14px ui-monospace,SFMono-Regular,Menlo,monospace}
+input[readonly]{color:var(--dim)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 200px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:#1b2233;color:var(--dim)}
+.pill.ok{background:#0f2b22;color:var(--ok)}.pill.warn{background:#2e2410;color:var(--warn)}.pill.bad{background:#2e1318;color:var(--bad)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+.log{background:#0b0e15;border:1px solid var(--line);border-radius:9px;padding:10px;font:12px/1.6 ui-monospace,monospace;max-height:220px;overflow:auto;white-space:pre-wrap;color:var(--dim)}
+.rel{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:12px 0 0;margin-top:12px}
+.checks div{margin:3px 0}.checks .ok::before{content:"✓ ";color:var(--ok)}.checks .bad::before{content:"✗ ";color:var(--bad)}
+.tok{display:grid;grid-template-columns:120px 1fr;gap:14px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.tok img{width:120px;height:120px;object-fit:cover;border-radius:10px;background:#000}
+a{color:var(--blue)}small{color:var(--dim)}
+.wallets button{margin:4px 6px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <h1><b>NaaNime</b> Launch</h1>
+  <p class="sub">Connect your wallet. Every transaction is signed by you, so your wallet is the contract owner, founder and royalty receiver on-chain.</p>
+
+  <section>
+    <h2><span class="n">1</span>Wallet</h2>
+    <div class="row">
+      <div><div id="who" class="mono">Not connected</div><small id="chainLbl"></small></div>
+      <div style="flex:0 0 auto"><button id="connect">Connect wallet</button></div>
+    </div>
+    <div class="wallets" id="wallets"></div>
+    <label>Network</label>
+    <div class="row">
+      <select id="net"></select>
+      <div style="flex:0 0 auto"><button class="alt" id="switch">Switch wallet to this network</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>NaaNime contract <span id="cStatus" class="pill">none</span></h2>
+    <div id="loaded" class="mono"></div>
+    <label>Existing contract address (optional)</label>
+    <div class="row"><input id="addr" placeholder="0x… (leave empty to deploy a new one)"><div style="flex:0 0 auto"><button class="alt" id="load">Load</button></div></div>
+    <div id="deployForm">
+      <div class="row">
+        <div><label>Name</label><input id="fName"></div>
+        <div><label>Symbol</label><input id="fSymbol"></div>
+      </div>
+      <label>Base URI (metadata folder, ends with /)</label><input id="fBase" placeholder="ipfs://<CID>/ or https://…/metadata/">
+      <label>Contract URI (collection.json)</label><input id="fCURI" placeholder="ipfs://<CID>/collection.json">
+      <div class="row">
+        <div><label>Max supply (100 characters × 3 editions)</label><input id="fMax" readonly></div>
+        <div><label>Royalty % (max 10)</label><input id="fRoy" type="number" min="0" max="10" step="0.5"></div>
+      </div>
+      <label>Royalty receiver &amp; founder</label><input id="fRecv" readonly placeholder="connect your wallet">
+      <p><button id="deploy" disabled>Deploy NaaNime from my wallet</button></p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span>Releases <small>one character at a time · 3 editions each</small></h2>
+    <div id="releases"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">4</span>Live check <small>reads the chain and the hosted metadata</small></h2>
+    <p><button class="alt" id="verify" disabled>Run live check</button></p>
+    <div id="checks" class="checks"></div>
+    <div id="tokens"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">5</span>Owner tools</h2>
+    <label>New base URI (after pinning a new release folder)</label>
+    <div class="row"><input id="newBase"><div style="flex:0 0 auto"><button class="alt" id="setBase" disabled>Update base URI</button></div></div>
+    <label>New contract URI</label>
+    <div class="row"><input id="newCURI"><div style="flex:0 0 auto"><button class="alt" id="setCURI" disabled>Update contract URI</button></div></div>
+    <p><small>Freezing makes the metadata permanent. Only do it after all 100 characters are released.</small></p>
+    <button class="danger" id="freeze" disabled>Freeze metadata forever</button>
+  </section>
+
+  <section><h2>Activity</h2><div id="log" class="log"></div></section>
+</main>
+
+<script>/*__ETHERS__*/</script>
+<script>
+"use strict";
+const ART = /*__ARTIFACT__*/;
+const NETWORKS = /*__NETWORKS__*/;
+const RELEASE = /*__RELEASE__*/;
+const $ = id => document.getElementById(id);
+const C = RELEASE.collection, PER = C.editionsPerCharacter;
+let provider = null, signer = null, me = null, eip1193 = null, contract = null;
+
+function log(m) { const l = $('log'); l.textContent += `[${new Date().toLocaleTimeString()}] ${m}\n`; l.scrollTop = l.scrollHeight; }
+function err(e) { const m = e?.shortMessage || e?.info?.error?.message || e?.reason || e?.message || String(e); log('ERROR: ' + m); alert(m); }
+const net = () => NETWORKS.find(n => String(n.chainId) === $('net').value);
+const explorer = (kind, v) => `${net().explorer}/${kind}/${v}`;
+const gw = u => u?.startsWith('ipfs://') ? 'https://ipfs.io/ipfs/' + u.slice(7) : u;
+const storeKey = () => `naanime:contract:${net().chainId}`;
+
+// ------------------------------------------------------------- init form
+for (const n of NETWORKS) { const o = document.createElement('option'); o.value = n.chainId; o.textContent = `${n.name} (chain ${n.chainId})`; $('net').append(o); }
+$('net').value = (new URLSearchParams(location.search).get('chain')) || '114';
+$('fName').value = C.name; $('fSymbol').value = C.symbol; $('fBase').value = C.baseURI; $('fCURI').value = C.contractURI;
+$('fMax').value = C.maxSupply; $('fRoy').value = C.royaltyBps / 100;
+$('net').onchange = () => { contract = null; $('addr').value = localStorage.getItem(storeKey()) || ''; refresh(); };
+$('addr').value = new URLSearchParams(location.search).get('contract') || localStorage.getItem(storeKey()) || '';
+
+// ------------------------------------------------------------- wallet (EIP-6963 discovery + window.ethereum)
+const found = new Map();
+window.addEventListener('eip6963:announceProvider', e => { found.set(e.detail.info.uuid, e.detail); listWallets(); });
+window.dispatchEvent(new Event('eip6963:requestProvider'));
+function listWallets() {
+  const w = $('wallets'); w.innerHTML = '';
+  if (found.size < 2) return;
+  for (const d of found.values()) { const b = document.createElement('button'); b.className = 'alt'; b.textContent = d.info.name; b.onclick = () => connect(d.provider); w.append(b); }
+}
+$('connect').onclick = () => {
+  const first = [...found.values()][0]?.provider || window.ethereum;
+  if (!first) return alert('No wallet found. Open this page in MetaMask or Bifrost (in-app browser), or install the MetaMask extension.');
+  connect(first);
+};
+async function connect(p) {
+  try {
+    eip1193 = p;
+    await p.request({ method: 'eth_requestAccounts' });
+    provider = new ethers.BrowserProvider(p, 'any');
+    signer = await provider.getSigner(); me = await signer.getAddress();
+    p.on?.('accountsChanged', () => location.reload()); p.on?.('chainChanged', () => refresh());
+    $('who').textContent = me; $('fRecv').value = me; $('connect').textContent = 'Connected';
+    log('Connected ' + me);
+    await refresh();
+  } catch (e) { err(e); }
+}
+async function onRightChain() {
+  if (!provider) return false;
+  const cid = Number((await provider.getNetwork()).chainId);
+  $('chainLbl').textContent = `wallet is on chain ${cid}` + (cid === net().chainId ? ' ✓' : ` — switch to ${net().name}`);
+  return cid === net().chainId;
+}
+$('switch').onclick = async () => {
+  if (!eip1193) return alert('Connect your wallet first');
+  const n = net(), hex = '0x' + n.chainId.toString(16);
+  try { await eip1193.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hex }] }); }
+  catch (e) {
+    if (e.code === 4902 || /unrecognized|not added/i.test(e.message)) {
+      await eip1193.request({ method: 'wallet_addEthereumChain', params: [{ chainId: hex, chainName: n.name, nativeCurrency: n.currency, rpcUrls: n.rpc, blockExplorerUrls: [n.explorer] }] });
+    } else return err(e);
+  }
+  provider = new ethers.BrowserProvider(eip1193, 'any'); signer = await provider.getSigner();
+  refresh();
+};
+
+// ------------------------------------------------------------- contract
+$('load').onclick = () => { contract = null; refresh(); };
+async function getContract() {
+  const a = $('addr').value.trim();
+  if (!a || !ethers.isAddress(a) || !provider) return null;
+  if ((await provider.getCode(a)) === '0x') { log(`No contract at ${a} on ${net().name}`); return null; }
+  return new ethers.Contract(a, ART.abi, signer || provider);
+}
+$('deploy').onclick = async () => {
+  try {
+    if (!(await onRightChain())) return alert(`Switch your wallet to ${net().name} first`);
+    const roy = Math.round(parseFloat($('fRoy').value || '0') * 100);
+    if (roy > 1000) return alert('Royalty is capped at 10%');
+    const base = $('fBase').value.trim(), curi = $('fCURI').value.trim();
+    if (!base) return alert('Base URI is required (the hosted metadata folder).');
+    const provenance = ethers.id(JSON.stringify(RELEASE.releases.map(r => [r.number, r.slug, r.rarity])));
+    log(`Deploying ${$('fName').value} (${$('fSymbol').value}) — max ${C.maxSupply}, royalty ${roy / 100}% to ${me}`);
+    const f = new ethers.ContractFactory(ART.abi, ART.bytecode, signer);
+    const c = await f.deploy($('fName').value.trim(), $('fSymbol').value.trim(), base, C.uriSuffix, curi, C.maxSupply, me, roy, provenance);
+    log('Deploy tx sent: ' + c.deploymentTransaction().hash + ' — waiting for confirmation…');
+    await c.waitForDeployment();
+    const a = await c.getAddress();
+    localStorage.setItem(storeKey(), a); $('addr').value = a;
+    log('Deployed NaaNime at ' + a); contract = null; await refresh();
+  } catch (e) { err(e); }
+};
+
+// ------------------------------------------------------------- releases
+function renderReleases(state) {
+  const box = $('releases'); box.innerHTML = '';
+  for (const r of RELEASE.releases) {
+    const first = (r.number - 1) * PER + 1, last = first + PER - 1;
+    const minted = state ? Math.max(0, Math.min(PER, state.supply - first + 1)) : 0;
+    const ready = state && state.supply === first - 1 && state.isOwner;
+    const div = document.createElement('div'); div.className = 'rel';
+    div.innerHTML = `<div><b>#${String(r.number).padStart(3, '0')} ${r.name}</b> <span class="pill ${r.rarity === 'Mythic' ? 'warn' : ''}">${r.rarity}${r.origin ? ' · Origin' : ''}</span><br>
+      <small>tokens ${first}–${last} · ${minted}/${PER} minted to the founder wallet</small></div>`;
+    const b = document.createElement('button');
+    b.textContent = minted === PER ? 'Released' : `Release #${String(r.number).padStart(3, '0')} (mint ${PER})`;
+    b.disabled = !ready || minted === PER;
+    if (state && !state.isOwner && minted < PER) b.title = 'Only the contract owner can release';
+    b.onclick = () => release(r, first);
+    div.append(b); box.append(div);
+  }
+}
+async function release(r, first) {
+  try {
+    if (!(await onRightChain())) return alert(`Switch your wallet to ${net().name} first`);
+    const supply = Number(await contract.totalSupply());
+    if (supply !== first - 1) return alert(`Release order: the contract has ${supply} tokens; #${r.number} must start at token ${first}.`);
+    log(`Releasing #${r.number} ${r.name}: minting ${PER} editions to ${me}`);
+    const tx = await contract.airdrop(me, PER);
+    log('tx ' + tx.hash); await tx.wait(); log(`#${r.number} released — tokens ${first}–${first + PER - 1}`);
+    await refresh();
+  } catch (e) { err(e); }
+}
+
+// ------------------------------------------------------------- live check
+$('verify').onclick = verify;
+async function verify() {
+  const out = $('checks'), toks = $('tokens'); out.innerHTML = ''; toks.innerHTML = '';
+  const ok = (good, msg) => { const d = document.createElement('div'); d.className = good ? 'ok' : 'bad'; d.innerHTML = msg; out.append(d); return good; };
+  try {
+    const c = contract, a = await c.getAddress();
+    const [name, sym, owner, supply, base, curi, frozen] = await Promise.all([c.name(), c.symbol(), c.owner(), c.totalSupply(), c.baseTokenURI(), c.contractURI(), c.metadataFrozen()]);
+    ok(true, `Contract <a href="${explorer('address', a)}" target="_blank">${a}</a> · ${name} (${sym}) · ${supply} minted · metadata ${frozen ? 'frozen' : 'editable'}`);
+    ok(me && owner.toLowerCase() === me.toLowerCase(), `Owner / founder: <span class="mono">${owner}</span>${me && owner.toLowerCase() === me.toLowerCase() ? ' (your wallet)' : ''}`);
+    const [recv, amt] = await c.royaltyInfo(1, 10000n);
+    ok(true, `Royalty: ${Number(amt) / 100}% to <span class="mono">${recv}</span>`);
+    try { const cj = await (await fetch(gw(curi))).json(); ok(true, `Collection metadata loads: <b>${cj.name}</b>`); } catch { ok(false, `Collection metadata not reachable: ${curi || '(empty)'}`); }
+    for (let id = 1; id <= Number(supply); id++) {
+      const [uri, holder] = await Promise.all([c.tokenURI(id), c.ownerOf(id)]);
+      let meta = null;
+      try { meta = await (await fetch(gw(uri))).json(); } catch {}
+      if (!ok(!!meta, `Token ${id}: metadata ${meta ? 'loads' : 'NOT reachable'} — <span class="mono">${uri}</span>`)) continue;
+      const media = {};
+      for (const k of ['image', 'animation_url']) {
+        try { const r = await fetch(gw(meta[k]), { method: 'GET' }); media[k] = r.ok ? (r.headers.get('content-type') || '?') : 'HTTP ' + r.status; } catch { media[k] = 'unreachable'; }
+      }
+      const good = /image\//.test(media.image) && /(text\/html|video\/)/.test(media.animation_url || '');
+      ok(good, `Token ${id}: image ${media.image}, animation ${media.animation_url}`);
+      const t = document.createElement('div'); t.className = 'tok';
+      t.innerHTML = `<img src="${gw(meta.image)}" alt=""><div><b>${meta.name}</b><br><small>holder <span class="mono">${holder}</span></small><br>
+        <small>${(meta.attributes || []).filter(x => ['Rarity', 'Edition', 'Origin', 'Creator'].includes(x.trait_type)).map(x => `${x.trait_type}: ${x.value}`).join(' · ')}</small><br>
+        <a href="${explorer('token', a)}/instance/${id}" target="_blank">explorer</a> · <a href="${gw(meta.animation_url)}" target="_blank">open interactive</a></div>`;
+      toks.append(t);
+    }
+  } catch (e) { err(e); }
+}
+
+// ------------------------------------------------------------- owner tools
+$('setBase').onclick = async () => { try { const tx = await contract.setBaseURI($('newBase').value.trim(), C.uriSuffix); log('setBaseURI tx ' + tx.hash); await tx.wait(); log('Base URI updated'); refresh(); } catch (e) { err(e); } };
+$('setCURI').onclick = async () => { try { const tx = await contract.setContractURI($('newCURI').value.trim()); log('setContractURI tx ' + tx.hash); await tx.wait(); log('Contract URI updated'); refresh(); } catch (e) { err(e); } };
+$('freeze').onclick = async () => {
+  const s = Number(await contract.totalSupply());
+  if (!confirm(`Freeze metadata FOREVER? ${s}/${C.maxSupply} minted. You can never change the base URI again.`)) return;
+  if (s < C.maxSupply && prompt('Not all characters are released. Type FREEZE to continue anyway.') !== 'FREEZE') return;
+  try { const tx = await contract.freezeMetadata(); log('freeze tx ' + tx.hash); await tx.wait(); log('Metadata frozen'); refresh(); } catch (e) { err(e); }
+};
+
+// ------------------------------------------------------------- state
+async function refresh() {
+  const right = await onRightChain();
+  $('deploy').disabled = !(signer && right);
+  if (!provider || !right) { renderReleases(null); return; }
+  contract = contract || await getContract();
+  const has = !!contract;
+  $('deployForm').style.display = has ? 'none' : '';
+  ['verify', 'setBase', 'setCURI', 'freeze'].forEach(id => $(id).disabled = !has);
+  if (!has) { $('cStatus').className = 'pill'; $('cStatus').textContent = 'not deployed'; $('loaded').textContent = ''; renderReleases(null); return; }
+  const a = await contract.getAddress();
+  const [owner, supply, base, curi] = await Promise.all([contract.owner(), contract.totalSupply(), contract.baseTokenURI(), contract.contractURI()]);
+  const isOwner = me && owner.toLowerCase() === me.toLowerCase();
+  $('cStatus').className = 'pill ' + (isOwner ? 'ok' : 'warn'); $('cStatus').textContent = isOwner ? 'you own it' : 'owned by another wallet';
+  $('loaded').innerHTML = `<a href="${explorer('address', a)}" target="_blank">${a}</a><br><small>owner ${owner} · ${supply}/${C.maxSupply} minted · base ${base}</small>`;
+  $('newBase').value = $('newBase').value || base; $('newCURI').value = $('newCURI').value || curi;
+  renderReleases({ supply: Number(supply), isOwner });
+}
+renderReleases(null);
+</script>
+</body>
+</html>

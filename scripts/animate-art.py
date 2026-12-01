@@ -36,8 +36,11 @@ ap.add_argument('--coord-height', type=float, default=None, help='height of the 
 ap.add_argument('--work-height', type=int, default=None, help='resample the art to this height first')
 ap.add_argument('--workers', type=int, default=2)
 ap.add_argument('--flutter', default=None, help='grayscale map (reference res) of loose cloth that flutters, e.g. bandana tails')
+ap.add_argument('--iris-r', type=float, default=5.85, help='iris radius (reference px); eye glow rings it')
+ap.add_argument('--frame-scale', type=float, default=1.0, help='1 = full body; 1.6 = head to knees (bigger face/eyes)')
+ap.add_argument('--frame-top', type=float, default=None, help='screen y (0-1) of the art top edge when framing closer')
 ap.add_argument('--idle', type=float, default=0.0, help='resting power level (0 = no glow, 0.2 = light glow)')
-ap.add_argument('--crf', type=int, default=16)
+ap.add_argument('--crf', type=int, default=14)
 ap.add_argument('--gif-size', type=int, default=720)
 ap.add_argument('--gif-fps', type=int, default=12)
 a = ap.parse_args()
@@ -94,16 +97,16 @@ def power(t):
 rng = np.random.default_rng(7)
 N_EMB = 90
 emb = np.c_[rng.uniform(-0.15, 1.15, N_EMB), rng.uniform(0, 1, N_EMB), rng.uniform(0.6, 1.6, N_EMB), rng.uniform(2, 7, N_EMB), rng.uniform(0, 1, N_EMB)]
-noise = ndimage.gaussian_filter(rng.normal(size=(316 * 2, 212)), (14, 1.6))   # tall streaks = flame tongues
+noise = ndimage.gaussian_filter(rng.normal(size=(316 * 2, 212)), (14, 1.6), mode='wrap')   # tall streaks = flame tongues
 noise = ((noise - noise.min()) / (noise.max() - noise.min())).astype(np.float32)
 
 col = hsv(a.hue, 0.95, 1.0)
 col_dark = hsv(a.hue, 1.0, 0.35)
 hot = hsv(a.hue + 38, 0.55, 1.0)
 S = a.size
-scale = S * 0.9 / H0
+scale = S * 0.9 * a.frame_scale / H0
 ox = (S - W0 * scale) / 2
-oy = S * 0.975 - H0 * scale
+oy = S * a.frame_top if a.frame_top is not None else S * 0.975 - H0 * scale
 eyes = [tuple(float(v) * k for v in e.split(',')) for e in a.eyes]
 
 yS, xS = np.mgrid[0:S, 0:S].astype(np.float32)
@@ -154,10 +157,15 @@ def frame(i):
         rise = (t * 3.0) % 1.0
         nz = ndimage.shift(noise, (-rise * noise.shape[0], 0), order=1, mode='wrap')
         nz = np.clip(ndimage.zoom(nz, (AH / nz.shape[0], AW / nz.shape[1]), order=3)[:AH, :AW], 0, 1)
+        # second, finer octave rising faster -> crisper flame tongues
+        n2 = np.tile(noise, (2, 2))
+        n2 = ndimage.shift(n2, (-((t * 5.0) % 1.0) * n2.shape[0] / 2, 0), order=1, mode='wrap')
+        n2 = np.clip(ndimage.zoom(n2, (AH / n2.shape[0], AW / n2.shape[1]), order=1)[:AH, :AW], 0, 1)
+        nz = 0.62 * nz + 0.38 * n2
         reach = (24 + 64 * P) * k
         up = np.clip(1.25 - (ayy * 2 - PT) / H0, 0.4, 1.25)
         flame = np.clip(1 - d / (reach * up * (0.15 + 1.6 * nz ** 2)), 0, 1) * (d > 0)
-        flame = ndimage.gaussian_filter(flame, 1.25 * k) * P
+        flame = ndimage.gaussian_filter(flame, 0.8 * k) * P
         fl = place(flame)
         canvas = canvas + fl[..., None] * col[None, None, :] * 1.05 + (fl ** 3)[..., None] * hot[None, None, :] * 0.9
         canvas = canvas + blur_big(fl, 22 * kS)[..., None] * col[None, None, :] * 0.45
@@ -192,10 +200,12 @@ def frame(i):
         y0, y1 = max(0, int(eys) - R // 3), min(S, int(eys) + R // 3)
         X, Y = xS[y0:y1, x0:x1], yS[y0:y1, x0:x1]
         r = np.hypot(X - exs, Y - eys)
-        g = np.exp(-(r / ((2.5 + 3.5 * P) * kS)) ** 2) * (0.5 + 1.2 * P) + np.exp(-(r / ((8 + 10 * P) * kS)) ** 2) * 0.22 * P
+        Ri = a.iris_r * k * sc                       # iris radius on screen: glow rings it, star stays visible
+        g = np.exp(-((r - Ri) / ((1.2 + 1.4 * P) * kS)) ** 2) * (0.25 + 0.85 * P)
+        g = g + np.exp(-(r / ((9 + 12 * P) * kS)) ** 2) * 0.25 * P * ss(0.6 * Ri, 1.4 * Ri, r)
         if P > 0.5:
             L = 110 * P * kS
-            g = g + np.exp(-((Y - eys) / (1.6 * kS)) ** 2) * np.clip(1 - (exs - X) / L, 0, 1) * (X < exs) * (X > exs - L) * 0.8 * (P - 0.5) * 2
+            g = g + np.exp(-((Y - eys) / (1.6 * kS)) ** 2) * np.clip(1 - (exs - Ri - X) / L, 0, 1) * (X < exs - Ri * 0.8) * (X > exs - Ri - L) * 0.8 * (P - 0.5) * 2
         canvas[y0:y1, x0:x1] += g[..., None] * col[None, None, :]
 
     if 0.448 < t < 0.462:

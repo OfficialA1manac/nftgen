@@ -1,28 +1,55 @@
 {
-  "_status": "DRAFT - awaiting creator approval. {{...}} fields are filled at release.",
+  "_status": "DRAFT - awaiting creator wallet + hosting. {{...}} fields are filled at release.",
   "number": 1,
   "slug": "kurogane-rai",
   "name": "Kurogane Rai",
   "title": "The Starsight Wanderer",
   "token_name": "NaaNime #001 — Kurogane Rai",
-  "lore": "A quiet prodigy who mastered the starlight arts before he could hold a blade. Kurogane Rai's star-shaped pupils — Starsight — brighten as his power rises, letting him read a move a heartbeat before it happens and bend what an enemy believes they see. He wears the navy cloud coat and bandana of the Pale Nimbus, a wandering order that keeps its oaths in silence. Calm, gentle and impossible to read, Rai carries a promise he has never spoken aloud, and he fights only when the story leaves him no other choice. Whether he becomes the timeline's guardian or its greatest threat depends on the choices you make.",
+  "lore": "A quiet prodigy who mastered the starlight arts before he could hold a blade. Kurogane Rai's black star-shaped pupils — Starsight — sharpen as his power rises, letting him read a move a heartbeat before it happens and bend what an enemy believes they see. He wears the navy cloud coat and bandana of the Pale Nimbus, a wandering order that keeps its oaths in silence. Calm, gentle and impossible to read, Rai carries a promise he has never spoken aloud, and he fights only when the story leaves him no other choice. Whether he becomes the timeline's guardian or its greatest threat depends on the choices you make.",
   "abilities": [
-    { "name": "Starsight", "type": "Passive", "text": "Star pupils glow brighter as power rises; reads intent and movement a heartbeat early." },
-    { "name": "Mirror Nebula", "type": "Illusion", "text": "Traps a target's perception inside a looping starfield." },
-    { "name": "Sapphire Pyre", "type": "Aura", "text": "Blue spirit flame that surges when he powers up (tap the NFT)." },
-    { "name": "Cloudstep", "type": "Movement", "text": "Vanishes into drifting cloud and reappears behind his opponent." },
-    { "name": "Polaris Verdict", "type": "Ultimate", "text": "Locks every star in his eyes on one target; the illusion becomes real for a single moment." }
+    {
+      "name": "Starsight",
+      "type": "Passive",
+      "text": "Black star pupils sharpen as his power rises; reads intent and movement a heartbeat early."
+    },
+    {
+      "name": "Mirror Nebula",
+      "type": "Illusion",
+      "text": "Traps a target's perception inside a looping starfield."
+    },
+    {
+      "name": "Sapphire Pyre",
+      "type": "Aura",
+      "text": "Blue spirit flame that surges when he powers up (tap the NFT)."
+    },
+    {
+      "name": "Cloudstep",
+      "type": "Movement",
+      "text": "Vanishes into drifting cloud and reappears behind his opponent."
+    },
+    {
+      "name": "Polaris Verdict",
+      "type": "Ultimate",
+      "text": "Locks every star in his eyes on one target; the illusion becomes real for a single moment."
+    }
   ],
   "visual": {
     "hair": "Snow White",
-    "eyes": "Pale Blue Star Pupils",
+    "eyes": "Black Star Pupils (Pale Blue Iris)",
     "aura": "Sapphire Blue",
     "outfit": "Navy Cloud Coat",
     "headwear": "Navy Cloud Bandana",
     "mark": "Left Mouth Scar",
     "aura_hue": 205
   },
-  "stats": { "Power": 91, "Speed": 88, "Intellect": 97, "Illusion": 99, "Defense": 72, "Stamina": 64 },
+  "stats": {
+    "Power": 91,
+    "Speed": 88,
+    "Intellect": 97,
+    "Illusion": 99,
+    "Defense": 72,
+    "Stamina": 64
+  },
   "story": {
     "affiliation": "The Pale Nimbus",
     "alignment": "Undecided (choice-driven)",
@@ -31,38 +58,135 @@
   },
   "metadata_template": {
     "name": "NaaNime #001 — Kurogane Rai",
-    "description": "Kurogane Rai — The Starsight Wanderer.\n\n{{lore}}\n\nTap the artwork to power up; tap again to power down.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make. The story platform is in development.\n\nCharacter 1 of 100. Created and founded by {{creator_wallet}}.",
+    "description": "Kurogane Rai — The Starsight Wanderer.\n\n{{lore}}\n\nTap the artwork to power up; tap again to power down.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make. The story platform is in development.\n\nCharacter 1 of 100 — the Origin: the first NaaNime character ever created. Mythic tier, 3 editions. Created and founded by {{creator_wallet}}.",
     "image": "{{gif_uri}}",
     "animation_url": "{{html_uri}}",
     "still_image": "{{png_uri}}",
     "external_url": "{{external_url}}",
     "background_color": "060507",
     "attributes": [
-      { "trait_type": "Collection", "value": "NaaNime" },
-      { "trait_type": "Character", "value": "Kurogane Rai" },
-      { "trait_type": "Title", "value": "The Starsight Wanderer" },
-      { "display_type": "number", "trait_type": "Character No.", "value": 1, "max_value": 100 },
-      { "trait_type": "Release", "value": "{{release}}" },
-      { "trait_type": "Rarity", "value": "{{rarity}}" },
-      { "trait_type": "Edition", "value": "{{edition}} of {{editions}}" },
-      { "trait_type": "Affiliation", "value": "The Pale Nimbus" },
-      { "trait_type": "Alignment", "value": "Undecided" },
-      { "trait_type": "Signature Power", "value": "Starsight" },
-      { "trait_type": "Ultimate", "value": "Polaris Verdict" },
-      { "trait_type": "Aura", "value": "Sapphire Blue" },
-      { "trait_type": "Eyes", "value": "Pale Blue Star Pupils" },
-      { "trait_type": "Hair", "value": "Snow White" },
-      { "trait_type": "Outfit", "value": "Navy Cloud Coat" },
-      { "trait_type": "Headwear", "value": "Navy Cloud Bandana" },
-      { "trait_type": "Mark", "value": "Left Mouth Scar" },
-      { "trait_type": "Interactive", "value": "Tap to Power Up" },
-      { "trait_type": "Creator", "value": "{{creator_wallet}}" },
-      { "display_type": "number", "trait_type": "Power", "value": 91, "max_value": 100 },
-      { "display_type": "number", "trait_type": "Speed", "value": 88, "max_value": 100 },
-      { "display_type": "number", "trait_type": "Intellect", "value": 97, "max_value": 100 },
-      { "display_type": "number", "trait_type": "Illusion", "value": 99, "max_value": 100 },
-      { "display_type": "number", "trait_type": "Defense", "value": 72, "max_value": 100 },
-      { "display_type": "number", "trait_type": "Stamina", "value": 64, "max_value": 100 }
+      {
+        "trait_type": "Collection",
+        "value": "NaaNime"
+      },
+      {
+        "trait_type": "Character",
+        "value": "Kurogane Rai"
+      },
+      {
+        "trait_type": "Title",
+        "value": "The Starsight Wanderer"
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Character No.",
+        "value": 1,
+        "max_value": 100
+      },
+      {
+        "trait_type": "Release",
+        "value": "{{release}}"
+      },
+      {
+        "trait_type": "Rarity",
+        "value": "Mythic"
+      },
+      {
+        "trait_type": "Origin",
+        "value": "First Character Created"
+      },
+      {
+        "trait_type": "Generation",
+        "value": "Origin"
+      },
+      {
+        "trait_type": "Edition",
+        "value": "{{edition}} of 3"
+      },
+      {
+        "trait_type": "Affiliation",
+        "value": "The Pale Nimbus"
+      },
+      {
+        "trait_type": "Alignment",
+        "value": "Undecided"
+      },
+      {
+        "trait_type": "Signature Power",
+        "value": "Starsight"
+      },
+      {
+        "trait_type": "Ultimate",
+        "value": "Polaris Verdict"
+      },
+      {
+        "trait_type": "Aura",
+        "value": "Sapphire Blue"
+      },
+      {
+        "trait_type": "Eyes",
+        "value": "Black Star Pupils"
+      },
+      {
+        "trait_type": "Hair",
+        "value": "Snow White"
+      },
+      {
+        "trait_type": "Outfit",
+        "value": "Navy Cloud Coat"
+      },
+      {
+        "trait_type": "Headwear",
+        "value": "Navy Cloud Bandana"
+      },
+      {
+        "trait_type": "Mark",
+        "value": "Left Mouth Scar"
+      },
+      {
+        "trait_type": "Interactive",
+        "value": "Tap to Power Up"
+      },
+      {
+        "trait_type": "Creator",
+        "value": "{{creator_wallet}}"
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Power",
+        "value": 91,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Speed",
+        "value": 88,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Intellect",
+        "value": 97,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Illusion",
+        "value": 99,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Defense",
+        "value": 72,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Stamina",
+        "value": 64,
+        "max_value": 100
+      }
     ],
     "properties": {
       "creator": "{{creator_wallet}}",
@@ -72,17 +196,48 @@
       "total_characters": 100,
       "abilities": "{{abilities}}",
       "files": [
-        { "uri": "{{html_uri}}", "type": "text/html" },
-        { "uri": "{{mp4_uri}}", "type": "video/mp4" },
-        { "uri": "{{gif_uri}}", "type": "image/gif" },
-        { "uri": "{{png_uri}}", "type": "image/png" }
+        {
+          "uri": "{{html_uri}}",
+          "type": "text/html"
+        },
+        {
+          "uri": "{{mp4_uri}}",
+          "type": "video/mp4"
+        },
+        {
+          "uri": "{{gif_uri}}",
+          "type": "image/gif"
+        },
+        {
+          "uri": "{{png_uri}}",
+          "type": "image/png"
+        }
       ],
       "category": "html"
     }
   },
   "render": {
     "art": "art-edits/kurogane_v3_bandana.py on Real-ESRGAN x4 of the v2 edit",
-    "matte": "matte_v3.png", "flutter": "matte_v3_flutter.png",
-    "eyes": ["377,125", "423,118"], "hue": 205, "coord_height": 1264, "idle": 0.2
-  }
+    "matte": "matte_v3.png",
+    "flutter": "matte_v3_flutter.png",
+    "eyes": [
+      "377,125",
+      "423,118"
+    ],
+    "hue": 205,
+    "coord_height": 1264,
+    "idle": 0.2,
+    "eyes_edit": "art-edits/kurogane_v3_eyes.py",
+    "frame_scale": 1.6,
+    "frame_top": 0.08,
+    "iris_r": 5.85
+  },
+  "rarity": "Mythic",
+  "origin": true,
+  "editions": 3,
+  "tokens": [
+    1,
+    2,
+    3
+  ]
 }

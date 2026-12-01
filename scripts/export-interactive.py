@@ -37,6 +37,9 @@ ap.add_argument('--loop', type=float, default=4.0, help='seconds per wind/noise 
 ap.add_argument('--title', default='NaaNime')
 ap.add_argument('--quality', type=int, default=90)
 ap.add_argument('--flutter', default=None, help='grayscale flutter map (reference res)')
+ap.add_argument('--iris-r', type=float, default=5.85)
+ap.add_argument('--frame-scale', type=float, default=1.0)
+ap.add_argument('--frame-top', type=float, default=None)
 ap.add_argument('--no-hint', action='store_true')
 a = ap.parse_args()
 
@@ -77,7 +80,7 @@ noise_uri = b64(Image.fromarray((nz * 255 + 0.5).astype(np.uint8), 'L'), 'PNG', 
 def hsv(h, s, v): return [round(c, 4) for c in colorsys.hsv_to_rgb((h % 360) / 360, s, v)]
 b0, b1 = map(float, a.coat_band.split(','))
 cfg = {
-    'title': a.title, 'idle': a.idle, 'loop': a.loop, 'hint': not a.no_hint,
+    'title': a.title, 'idle': a.idle, 'irisR': a.iris_r, 'frameScale': a.frame_scale, 'frameTop': a.frame_top, 'loop': a.loop, 'hint': not a.no_hint,
     'W0': W / k, 'H0': H / k, 'PX': PX / k, 'PT': PT / k, 'padW': Wp / k, 'padH': Hp / k,
     'coat': [b0, b1, a.coat_top, a.hair_bottom],
     'eyes': [[float(v) for v in e.split(',')] for e in a.eyes],
