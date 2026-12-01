@@ -165,8 +165,8 @@ uniform vec2 uE0, uE1; uniform vec3 uCol; uniform float uFlash, uIris;
 float eye(vec2 q, vec2 e) {
   vec2 d = (q - e) * 1080.0; float r = length(d); float P = uP;
   float Ri = uIris * 1080.0;                       // glow rings the iris so the black star stays visible
-  float a1 = (r - Ri) / (1.2 + 1.4 * P), a2 = r / (9.0 + 12.0 * P);
-  float g = exp(-a1 * a1) * (0.25 + 0.85 * P) + exp(-a2 * a2) * 0.25 * P * smoothstep(0.6 * Ri, 1.4 * Ri, r);
+  float eq = length(vec2(d.x / (2.3 * Ri), d.y / (1.05 * Ri))), a2 = r / (9.0 + 12.0 * P);
+  float g = exp(-1.6 * eq * eq) * (0.18 + 0.55 * P) * smoothstep(0.95 * Ri, 1.6 * Ri, r) + exp(-a2 * a2) * 0.25 * P * smoothstep(1.1 * Ri, 1.8 * Ri, r);
   if (P > 0.5) {
     float L = 110.0 * P, x = -d.x - Ri, yy = d.y / 1.6;
     g += exp(-yy * yy) * clamp(1.0 - x / L, 0.0, 1.0) * step(-0.2 * Ri, x) * step(x, L) * 0.8 * (P - 0.5) * 2.0;
