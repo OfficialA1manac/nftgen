@@ -203,9 +203,9 @@ def frame(i):
         X, Y = xS[y0:y1, x0:x1], yS[y0:y1, x0:x1]
         r = np.hypot(X - exs, Y - eys)
         Ri = a.iris_r * k * sc                       # iris radius on screen: glow rings it, star stays visible
-        eq = np.hypot((X - exs) / (2.3 * Ri), (Y - eys) / (1.05 * Ri))      # soft eye-shaped glow, kept off the iris
-        g = np.exp(-1.6 * eq ** 2) * (0.18 + 0.55 * P) * ss(0.95 * Ri, 1.6 * Ri, r)
-        g = g + np.exp(-(r / ((9 + 12 * P) * kS)) ** 2) * 0.25 * P * ss(1.1 * Ri, 1.8 * Ri, r)
+        eq = np.hypot((X - exs) / (2.1 * Ri), (Y - eys + 0.25 * Ri) / (0.7 * Ri))   # soft eye-shaped glow, kept off the iris
+        g = np.exp(-1.8 * eq ** 2) * (0.12 + 0.38 * P) * ss(0.95 * Ri, 1.6 * Ri, r)
+        g = g + np.exp(-(r / ((9 + 12 * P) * kS)) ** 2) * 0.14 * P * ss(1.1 * Ri, 1.8 * Ri, r)
         if P > 0.5:
             L = 80 * P * kS
             ox_ = (X - exs) * sd - Ri                        # distance outward past the iris

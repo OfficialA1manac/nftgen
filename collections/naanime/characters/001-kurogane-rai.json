@@ -231,7 +231,8 @@
     "frame_scale": 1.6,
     "frame_top": 0.08,
     "iris_r": 5.85,
-    "bangs_edit": "art-edits/kurogane_v3_bangs.py (after eyes)"
+    "bangs_edit": "art-edits/kurogane_v3_bangs.py (after eyes)",
+    "fringe_edit": "art-edits/kurogane_v4_fringe.py (after bangs) -> final art"
   },
   "rarity": "Mythic",
   "origin": true,
