@@ -195,8 +195,10 @@ export function drawStick(ctx) {
   if (st.cape) out.push(`<path d="${cloth(add(J.neck, v(-4, 6)), 230 * sk.s, vel, t, 0.1, { w0: 26, w1: 52, droop: 1 })}" fill="${css(st.cape)}"/>`);
   if (st.coat) {
     const waist = lerpV(J.pelvis, J.neck, 0.15);
-    out.push(`<path d="${cloth(add(waist, v(-10, -4)), 150 * sk.s, vel, t, 0.3, { w0: 22, w1: 34, droop: 1.1 })}" fill="${css(shade(st.coat, 1.25))}"/>`);
-    ctx._coatFront = `<path d="${cloth(add(waist, v(8, 0)), 140 * sk.s, vel, t, 0.62, { w0: 18, w1: 30, droop: 1.15 })}" fill="${css(st.coat)}"/>`;
+    const Lc = (st.coatLong ? 250 : 150) * sk.s, wk = st.coatLong ? 1.35 : 1;
+    out.push(`<path d="${cloth(add(waist, v(-10, -4)), Lc, vel, t, 0.3, { w0: 22 * wk, w1: 40 * wk, droop: 1.1 })}" fill="${css(shade(st.coat, 1.3))}"/>`);
+    ctx._coatFront = `<path d="${cloth(add(waist, v(10, 0)), Lc * 0.95, vel, t, 0.62, { w0: 18 * wk, w1: 32 * wk, droop: 1.15 })}" fill="${css(st.coat)}"/>`
+      + (st.coatLong ? `<path d="${cloth(add(waist, v(10, 0)), Lc * 0.95, vel, t, 0.62, { w0: 3, w1: 3, droop: 1.15 })}" fill="${css(tint(st.coat, 1.6))}" opacity=".5"/>` : '');
   }
   if (st.scarf) {
     const a = add(J.neck, v(0, 4));
@@ -211,11 +213,15 @@ export function drawStick(ctx) {
   // Back leg + back arm (darker = depth).
   out.push(smear(J.ankleB, prevJ?.ankleB ?? J.ankleB, cb));
   out.push(limbPath(J.hipB, J.kneeB, J.ankleB, W, cb));
-  out.push(footShape(J.ankleB, J.kneeB, W, cb, planted(J.ankleB)));
+  if (st.pants) {
+    out.push(limbPath(J.hipB, J.kneeB, lerpV(J.kneeB, J.ankleB, 0.85), W * 1.14, css(shade(st.pants, 1.25)), 0.95));
+    if (st.cuffs) out.push(`<path d="M${P(lerpV(J.kneeB, J.ankleB, 0.74))}L${P(lerpV(J.kneeB, J.ankleB, 0.86))}" stroke="${css(st.pants)}" stroke-width="${n(W * 2.4)}"/>`);
+  }
+  out.push(footShape(J.ankleB, J.kneeB, W * (st.boots ? 1.15 : 1), st.boots ? css(shade(st.boots, 1.2)) : cb, planted(J.ankleB)));
   if (armB) {
     out.push(smear(J.handB, prevJ?.handB ?? J.handB, cb));
-    out.push(limbPath(J.shB, J.elbowB, J.handB, W * 0.92, cb));
-    out.push(handShape(J.handB, J.elbowB, pose.handB, W * 0.92, cb));
+    out.push(limbPath(J.shB, J.elbowB, J.handB, W * (st.coat ? 0.98 : 0.92), st.coat ? css(shade(st.coat, 1.35)) : cb));
+    out.push(handShape(J.handB, J.elbowB, pose.handB, W * 0.92, st.gloves ? css(shade(st.gloves, 1.2)) : cb));
   }
 
   // Torso: curved spine (line of action) with real shoulder mass.
@@ -230,14 +236,31 @@ export function drawStick(ctx) {
   out.push(`<path d="M${P(J.neck)}L${P(lerpV(J.neck, hc, 0.5))}" fill="none" stroke="${c}" stroke-width="${n(W * 1.5)}" stroke-linecap="round"/>`);
   const spineAt = (u) => { const q = 1 - u; return v(q * q * J.pelvis.x + 2 * q * u * spineC.x + u * u * J.neck.x, q * q * J.pelvis.y + 2 * q * u * spineC.y + u * u * J.neck.y); };
   if (st.coat) out.push(`<path d="${spine}" fill="none" stroke="${css(st.coat)}" stroke-width="${n(W * 3.1)}" stroke-linecap="round"/><path d="M${P(J.shB)}L${P(J.shF)}" fill="none" stroke="${css(st.coat)}" stroke-width="${n(W * 2.6)}" stroke-linecap="round"/>`);
-  if (st.shirt) out.push(`<path d="M${P(spineAt(0.3))}L${P(spineAt(0.6))}L${P(spineAt(0.93))}" fill="none" stroke="${css(st.shirt)}" stroke-width="${n(W * 1.0)}" stroke-linecap="round" stroke-linejoin="round"/>`);
-  if (st.belt) out.push(`<path d="M${P(spineAt(0.06))}L${P(spineAt(0.14))}" fill="none" stroke="${css(st.belt)}" stroke-width="${n(W * 2.7)}"/>`);
+  if (st.shirt) {
+    const sw = st.coat ? 1.5 : 2.3;
+    out.push(`<path d="M${P(spineAt(0.16))}L${P(spineAt(0.6))}L${P(spineAt(0.95))}" fill="none" stroke="${css(st.shirt)}" stroke-width="${n(W * sw)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    out.push(`<path d="M${P(spineAt(0.62))}L${P(spineAt(0.9))}" stroke="${css(shade(st.shirt, 1.18))}" stroke-width="2.5" stroke-linecap="round"/>`);
+    if (st.collar) out.push(`<path d="M${P(J.neck)}L${P(lerpV(J.neck, hc, 0.42))}" fill="none" stroke="${css(st.shirt)}" stroke-width="${n(W * 1.9)}" stroke-linecap="round"/><path d="M${P(lerpV(J.neck, hc, 0.1))}L${P(lerpV(J.neck, hc, 0.35))}" stroke="${css(shade(st.shirt, 1.2))}" stroke-width="2"/>`);
+  }
+  if (st.coat && st.lapels) {
+    const l0 = spineAt(0.97), l1 = spineAt(0.55);
+    out.push(`<path d="M${P(add(l0, mul(sn, -W * 1.4)))}L${P(add(l0, mul(sn, -W * 2.2)))}L${P(add(lerpV(l0, l1, 0.4), mul(sn, -W * 1.2)))}Z" fill="${css(tint(st.coat, 1.35))}"/>`);
+    out.push(`<path d="M${P(add(l0, mul(sn, W * 1.3)))}L${P(add(l0, mul(sn, W * 2.1)))}L${P(add(lerpV(l0, l1, 0.45), mul(sn, W * 1.1)))}Z" fill="${css(tint(st.coat, 1.35))}"/>`);
+  }
+  if (st.belt) {
+    out.push(`<path d="M${P(spineAt(0.06))}L${P(spineAt(0.14))}" fill="none" stroke="${css(st.belt)}" stroke-width="${n(W * 2.7)}"/>`);
+    const bk = add(spineAt(0.1), mul(sn, W * 0.6));
+    out.push(`<rect x="${n(bk.x - 7)}" y="${n(bk.y - 7)}" width="14" height="14" rx="2" fill="none" stroke="${css(st.buckle ?? hsl(0, 0, 62))}" stroke-width="3"/>`);
+  }
 
   // Front leg.
   out.push(smear(J.ankleF, prevJ?.ankleF ?? J.ankleF, c));
   out.push(limbPath(J.hipF, J.kneeF, J.ankleF, W, c));
-  if (st.pants) out.push(limbPath(J.hipF, J.kneeF, lerpV(J.kneeF, J.ankleF, 0.85), W * 1.12, css(st.pants), 0.95));
-  out.push(footShape(J.ankleF, J.kneeF, W, st.pants ? css(shade(st.pants, 1.2)) : c, planted(J.ankleF)));
+  if (st.pants) {
+    out.push(limbPath(J.hipF, J.kneeF, lerpV(J.kneeF, J.ankleF, 0.85), W * 1.14, css(st.pants), 0.95));
+    if (st.cuffs) out.push(`<path d="M${P(lerpV(J.kneeF, J.ankleF, 0.74))}L${P(lerpV(J.kneeF, J.ankleF, 0.86))}" stroke="${css(tint(st.pants, 1.25))}" stroke-width="${n(W * 2.4)}"/>`);
+  }
+  out.push(footShape(J.ankleF, J.kneeF, W * (st.boots ? 1.15 : 1), st.boots ? css(st.boots) : st.pants ? css(shade(st.pants, 1.2)) : c, planted(J.ankleF)));
   if (st.bandages) {
     for (const u of [0.5, 0.66, 0.82]) {
       out.push(`<path d="M${P(lerpV(J.kneeF, J.ankleF, u))}L${P(lerpV(J.kneeF, J.ankleF, u + 0.06))}" stroke="${css(st.bandages)}" stroke-width="${n(W * 2.05)}"/>`);
@@ -248,7 +271,19 @@ export function drawStick(ctx) {
   // Head.
   out.push(`<circle cx="${n(hc.x)}" cy="${n(hc.y)}" r="${n(sk.headR)}" fill="${c}"/>`);
   out.push(`<path d="M${n(hc.x - sk.headR * 0.2)} ${n(hc.y - sk.headR * 0.95)}A${n(sk.headR)} ${n(sk.headR)} 0 0 1 ${n(hc.x + sk.headR * 0.95)} ${n(hc.y + sk.headR * 0.1)}" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="${n(sk.headR * 0.12)}" stroke-linecap="round"/>`);
-  if (st.hair) out.push(`<path d="M${n(hc.x - sk.headR * 1.02)} ${n(hc.y + 4)}Q${n(hc.x - sk.headR * 1.2)} ${n(hc.y - sk.headR * 1.3)} ${n(hc.x + sk.headR * 0.2)} ${n(hc.y - sk.headR * 1.08)}L${n(hc.x - sk.headR * 0.1)} ${n(hc.y - sk.headR * 0.72)}L${n(hc.x + sk.headR * 0.62)} ${n(hc.y - sk.headR * 0.95)}Q${n(hc.x + sk.headR * 0.2)} ${n(hc.y - sk.headR * 0.4)} ${n(hc.x - sk.headR * 0.4)} ${n(hc.y - sk.headR * 0.5)}Z" fill="${css(st.hair)}"/>`);
+  if (st.hair) {
+    const R = sk.headR, spikes = st.hairStyle === 'messy' ? 9 : 5;
+    const pts = [];
+    for (let i = 0; i <= spikes; i++) {
+      const a0 = Math.PI * (1.05 + (i / spikes) * 0.95);
+      const out0 = i % 2 ? 1.08 : 1.34 + ((i * 37) % 7) * 0.03;
+      const sway = Math.sin(((t ?? 0) * 2 + i * 0.3) * Math.PI * 2) * 0.03;
+      pts.push(`${n(hc.x + Math.cos(a0 + sway) * R * out0)},${n(hc.y + Math.sin(a0 + sway) * R * out0)}`);
+    }
+    pts.push(`${n(hc.x + R * 0.55)},${n(hc.y - R * 0.35)}`, `${n(hc.x + R * 0.15)},${n(hc.y - R * 0.55)}`, `${n(hc.x - R * 0.35)},${n(hc.y - R * 0.2)}`, `${n(hc.x - R * 0.9)},${n(hc.y + R * 0.25)}`);
+    out.push(`<polygon points="${pts.join(' ')}" fill="${css(st.hair)}"/>`);
+    out.push(`<path d="M${n(hc.x + R * 0.62)} ${n(hc.y - R * 0.55)}L${n(hc.x + R * 0.92)} ${n(hc.y - R * 0.12)}L${n(hc.x + R * 0.52)} ${n(hc.y - R * 0.32)}Z" fill="${css(st.hair)}"/>`);
+  }
   if (st.headband) {
     out.push(`<path d="M${n(hc.x - sk.headR * 0.98)} ${n(hc.y - sk.headR * 0.22)}L${n(hc.x + sk.headR * 0.98)} ${n(hc.y - sk.headR * 0.32)}" stroke="${css(st.headband)}" stroke-width="14" stroke-linecap="round"/>`);
     out.push(`<path d="${cloth(v(hc.x - sk.headR * 0.95, hc.y - sk.headR * 0.22), 90 * sk.s, vel, t, 0.2, { w0: 7, w1: 3, droop: 0.1 })}" fill="${css(st.headband)}"/>`);
