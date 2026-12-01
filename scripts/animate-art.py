@@ -26,6 +26,7 @@ ap.add_argument('--fps', type=int, default=24)
 ap.add_argument('--coat-band', default='310,550')
 ap.add_argument('--coat-top', type=float, default=560)
 ap.add_argument('--hair-bottom', type=float, default=130)
+ap.add_argument('--matte', default=None, help='cut out using this image (e.g. the unedited original)')
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 
@@ -37,7 +38,7 @@ def hsv(h, s, v):
 # ---------------------------------------------------------------- cut-out
 src = Image.open(a.src).convert('RGB')
 W, H = src.size
-key = src.copy()
+key = (Image.open(a.matte).convert('RGB') if a.matte else src).copy()
 for p in [(0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1), (W // 2, 0), (W // 2, H - 1), (0, H // 2), (W - 1, H // 2)]:
     if sum(key.getpixel(p)) > 600:
         ImageDraw.floodfill(key, p, (255, 0, 255), thresh=38)
