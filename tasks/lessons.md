@@ -21,3 +21,4 @@
 - Glow streaks from both eyes must point outward, never across the face.
 - Portrait phones: fill the height in the HTML player (figure ~1.6 squares tall), trim the sides.
 - After a hair recolour, check the bangs at x4 for leftover original strands (dark tips, skin-coloured tips) — inpaint strands with skin, convert strand clusters to hair; never repaint whole zones flat.
+- Verify hair recolours with a leftover map: original hair mask (from the unedited art) AND current-dark, below the accessory. Only brows/lids/lineart may remain red.

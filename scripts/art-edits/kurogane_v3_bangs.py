@@ -7,7 +7,7 @@ blob where a hair tip ended beside the left eye. Recolour those to the same whit
 (thin dark outline kept, so they read as clean white locks). Eyebrows and eye lines are
 outside the zones and untouched.
 
-usage: kurogane_v3_bangs.py IN_X4 OUT_X4      (zones in original-art px, x4 art)
+usage: kurogane_v3_bangs.py IN_X4 OUT_X4 ORIGINAL   (zones in original-art px, x4 art)
 """
 import sys
 import numpy as np
@@ -55,12 +55,41 @@ out = inpaint(im, strand, skin & ~strand)
 zoneA = poly([(418.5, 88), (442, 90), (442, 100.5), (432, 102.2), (420, 104.4), (415.6, 105.4), (416.6, 97)])
 keep_brow = (lum < 0.3) & (Y > np.interp(X, [415, 420, 432, 442], [104.6, 103.8, 101.6, 100.2]))
 newhair = zoneA & ~keep_brow
-a = ndimage.gaussian_filter(newhair.astype(np.float32), 0.7)[..., None]
-out = out * (1 - a) + hair_base * a
+near = ndimage.binary_dilation(zoneA, iterations=4 * K) & ~zoneA & white
+hair_local = np.median(im[near], axis=0)
+a_hard = ndimage.gaussian_filter(newhair.astype(np.float32), 0.7)
+a_soft = ndimage.gaussian_filter(newhair.astype(np.float32), 3.0 * K)
+a = np.where(white & ~newhair, a_soft, a_hard)[..., None]          # soft into hair, crisp at the brow
+out = out * (1 - a) + hair_local * a
 
 # 3) Blob beside the left eye (a hair tip that ended up skin-coloured): fill with the hair next to it.
-blob = (np.hypot(X - 362.6, Y - 116.4) < 4.2) & ~((lum < 0.35) & (X > 365.8))
-out = inpaint(out, blob, white & ~blob)
+orig = np.asarray(Image.open(sys.argv[3]).convert('RGB').resize((W, H), Image.BILINEAR)).astype(np.float32) / 255
+orig_hair = orig.mean(2) < 0.38
+# the skin-coloured patch is exactly this little square beside the eye (not hair in the original either)
+cur = out
+cur_skin = (cur[..., 0] > cur[..., 1]) & (cur[..., 1] > cur[..., 2]) & ((cur.max(2) - cur.min(2)) > 0.08)
+blob = (((np.hypot(X - 362.4, Y - 117.2) < 5.6) & orig_hair)
+        | ((X > 360.3) & (X < 366.6) & (Y > 114.3) & (Y < 121.6) & (cur_skin | (cur.mean(2) > 0.45))))
+blob &= ~((lum < 0.35) & (X > 365.2))
+nearL = ndimage.binary_dilation(blob, iterations=3 * K) & ~blob & white
+hair_left = np.median(im[nearL], axis=0)
+a = np.where(white & ~blob, ndimage.gaussian_filter(blob.astype(np.float32), 2.0 * K), ndimage.gaussian_filter(blob.astype(np.float32), 0.7))[..., None]
+out = out * (1 - a) + hair_left * a
+
+# 4) Right temple: black strand tips between the eye and ear, and the black sideburn below the
+#    ear -> white hair. Fill the inside of each dark piece; its edge stays as the outline,
+#    so the jaw and ear lines are kept.
+zoneR = (poly([(439, 116), (450, 115.5), (450.5, 131), (445, 131.5), (439, 122)])
+         | poly([(442.5, 133.5), (456, 133.5), (456, 159), (446, 159), (442.5, 146)]))
+pieces = (out.mean(2) < 0.45) & zoneR
+inside = ndimage.binary_erosion(pieces, iterations=int(0.9 * K))
+inside = ndimage.binary_propagation(inside, mask=pieces) & ndimage.binary_erosion(pieces, iterations=int(0.9 * K) - 1)
+d_in = ndimage.distance_transform_edt(inside)
+shade = np.clip(1 - d_in / (1.8 * K), 0, 1) * 0.5           # greyer near the edges, like the hair's cel shade
+hair_grey = np.array([0.74, 0.76, 0.82], np.float32)
+fillc = hair_base * (1 - shade[..., None]) + hair_grey * shade[..., None]
+a = ndimage.gaussian_filter(inside.astype(np.float32), 0.6)[..., None]
+out = out * (1 - a) + fillc * a
 
 # Thin hair outline wherever the (new) white hair meets skin in the edited zones.
 hair_now = white | newhair | blob
