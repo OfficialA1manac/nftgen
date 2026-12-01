@@ -26,7 +26,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1500">
 <ellipse cx="500" cy="1458" rx="190" ry="20" fill="#000" opacity=".12"/>
 <g>${fig}</g>
 <rect x="1080" y="200" width="640" height="640" rx="24" fill="#f4f2ee" stroke="#d8d4ce" stroke-width="3"/>
-<g clip-path="url(#headclip)"><g transform="translate(1400 520) scale(2.9) translate(-500 -230)">${fig}</g></g>
+<g clip-path="url(#headclip)"><g transform="translate(1400 520) scale(3.3) translate(-500 -150)">${fig}</g></g>
 <g font-family="DejaVu Sans">
 <text x="1080" y="110" font-size="64" font-weight="700" fill="#1a1a1a">${esc(ch.name)}</text>
 <text x="1080" y="164" font-size="30" fill="#666">${esc(ch.role)} · ${esc(ch.scene)}</text>
