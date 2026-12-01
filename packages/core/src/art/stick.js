@@ -221,7 +221,7 @@ export function drawStick(ctx) {
   if (armB) {
     out.push(smear(J.handB, prevJ?.handB ?? J.handB, cb));
     out.push(limbPath(J.shB, J.elbowB, J.handB, W * (st.coat ? 0.98 : 0.92), st.coat ? css(shade(st.coat, 1.35)) : cb));
-    out.push(handShape(J.handB, J.elbowB, pose.handB, W * 0.92, st.gloves ? css(shade(st.gloves, 1.2)) : cb));
+    out.push(handShape(J.handB, J.elbowB, pose.handB, W * 0.92, st.gloves ? css(shade(st.gloves, 1.2)) : css(shade(body, 1.12))));
   }
 
   // Torso: curved spine (line of action) with real shoulder mass.
@@ -273,6 +273,10 @@ export function drawStick(ctx) {
   out.push(`<path d="M${n(hc.x - sk.headR * 0.2)} ${n(hc.y - sk.headR * 0.95)}A${n(sk.headR)} ${n(sk.headR)} 0 0 1 ${n(hc.x + sk.headR * 0.95)} ${n(hc.y + sk.headR * 0.1)}" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="${n(sk.headR * 0.12)}" stroke-linecap="round"/>`);
   if (st.hair) {
     const R = sk.headR, spikes = st.hairStyle === 'messy' ? 9 : 5;
+    if (st.hairStyle === 'swept') {
+      const sw = Math.sin(((t ?? 0) * 2) * Math.PI * 2) * R * 0.05;
+      out.push(`<path d="M${n(hc.x + R * 0.75)} ${n(hc.y - R * 0.55)}Q${n(hc.x + R * 0.2)} ${n(hc.y - R * 1.35)} ${n(hc.x - R * 0.7)} ${n(hc.y - R * 0.95)}Q${n(hc.x - R * 1.5 + sw)} ${n(hc.y - R * 0.5)} ${n(hc.x - R * 1.45 + sw)} ${n(hc.y + R * 0.45)}L${n(hc.x - R * 1.05)} ${n(hc.y + R * 0.15)}L${n(hc.x - R * 1.2 + sw)} ${n(hc.y + R * 0.75)}L${n(hc.x - R * 0.75)} ${n(hc.y + R * 0.3)}Q${n(hc.x - R * 0.35)} ${n(hc.y - R * 0.45)} ${n(hc.x + R * 0.1)} ${n(hc.y - R * 0.5)}L${n(hc.x + R * 0.95)} ${n(hc.y - R * 0.05)}Z" fill="${css(st.hair)}"/>`);
+    } else {
     const pts = [];
     for (let i = 0; i <= spikes; i++) {
       const a0 = Math.PI * (1.05 + (i / spikes) * 0.95);
@@ -283,6 +287,7 @@ export function drawStick(ctx) {
     pts.push(`${n(hc.x + R * 0.55)},${n(hc.y - R * 0.35)}`, `${n(hc.x + R * 0.15)},${n(hc.y - R * 0.55)}`, `${n(hc.x - R * 0.35)},${n(hc.y - R * 0.2)}`, `${n(hc.x - R * 0.9)},${n(hc.y + R * 0.25)}`);
     out.push(`<polygon points="${pts.join(' ')}" fill="${css(st.hair)}"/>`);
     out.push(`<path d="M${n(hc.x + R * 0.62)} ${n(hc.y - R * 0.55)}L${n(hc.x + R * 0.92)} ${n(hc.y - R * 0.12)}L${n(hc.x + R * 0.52)} ${n(hc.y - R * 0.32)}Z" fill="${css(st.hair)}"/>`);
+    }
   }
   if (st.headband) {
     out.push(`<path d="M${n(hc.x - sk.headR * 0.98)} ${n(hc.y - sk.headR * 0.22)}L${n(hc.x + sk.headR * 0.98)} ${n(hc.y - sk.headR * 0.32)}" stroke="${css(st.headband)}" stroke-width="14" stroke-linecap="round"/>`);
