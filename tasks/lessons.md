@@ -16,3 +16,7 @@
 - Small details (eye symbols) vanish at thumbnail size in full-body framing; frame closer and keep additive glows off the symbol (ring the iris instead of covering it).
 - "Hair over accessory": paint the accessory, then re-lay hair clumps sampled from the hair just above it, with lineart + cast shadow.
 - Creator credit = the wallet that signs the deploy. Never route through a key held elsewhere; give the creator a wallet-connect page.
+- Hair over an accessory: reveal the ORIGINAL hair (pre-edit pixels) along a jagged hairline instead of drawing new locks; drawn locks read as teeth/icicles. Cover the accessory's own outline under the hair.
+- Soft edges at 4K came from a low-res matte scaled up. Snap the matte to the high-res art's line work (refine a narrow band around the coarse edge), ~1 px AA only.
+- Glow streaks from both eyes must point outward, never across the face.
+- Portrait phones: fill the height in the HTML player (figure ~1.6 squares tall), trim the sides.

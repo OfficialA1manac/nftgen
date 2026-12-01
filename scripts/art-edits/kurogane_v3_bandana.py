@@ -177,51 +177,49 @@ for ang, ln in [(0.35, 5.5), (-0.9, 4.5), (2.4, 4.0)]:
 pinch = np.clip(pinch, 0, 1) * np.clip(ndimage.grey_erosion(knot, size=(7, 7)), 0, 1)
 crop = crop * (1 - 0.75 * pinch[..., None]) + line * 0.75 * pinch[..., None]
 
-# Hair locks falling OVER the band, so it reads as tied around the head under the hair.
-# Each lock is a tapered spike filled with the original hair texture from just above it.
-locks = [  # x, base width, length below band top, lean (ref px)
-    (353, 12, 19, -4), (367, 8, 9, -2), (382, 14, 25, 1), (399, 9, 13, 1),
-    (413, 15, 27, 3), (441, 10, 15, 3), (457, 12, 21, 5), (469, 14, 22, 5), (477, 10, 16, 6),
-]
-def lock_poly(lx, w, ln, lean):
-    top = yc(lx) - hh(lx) - 4
-    pts = []
-    for s_ in np.linspace(0, 1, 12):                      # left edge, curved like a strand clump
-        pts.append((lx - w / 2 * (1 - s_) ** 1.35 + lean * s_ ** 1.6 - 1.6 * np.sin(np.pi * s_) * np.sign(lean or 1), top + (ln + 4) * s_))
-    for s_ in np.linspace(1, 0, 12)[1:]:
-        pts.append((lx + w / 2 * (1 - s_) ** 1.35 + lean * s_ ** 1.6 - 0.4 * np.sin(np.pi * s_) * np.sign(lean or 1), top + (ln + 4) * s_))
-    return pts
-lockm = draw_mask(lambda d, T: [d.polygon([T(*p) for p in lock_poly(*L)], fill=255) for L in locks])
-lockm *= np.clip(skull * 69 * K + 0.5, 0, 1) + (1 - np.clip(skull * 69 * K + 0.5, 0, 1)) * silx
-SH = 14 * K                                               # sample hair texture from above the band
-hairtex = ndimage.shift(crop0, (SH, 0, 0), order=1, mode='nearest')
-# soft shadow the locks cast onto the band, then the outlined locks
-lsh = np.clip(ndimage.gaussian_filter(ndimage.shift(lockm, (1.5 * K, 0.8 * K), order=1), 1.2 * K) - lockm, 0, 1) * band
+# Hair over the band: the band was painted over real hair, so reveal that original hair
+# (crop0) along a natural jagged hair edge. Dense short strands overlap the top of the band,
+# a few thin ones cross it completely into the bangs. Outline + soft shadow only on the band.
+def btop(xx): return yc(xx) - hh(xx)
+rs = np.random.default_rng(11)
+spikes, xi = [], XL + 13.0
+while xi < XR - 3:
+    long_ = False                      # only the top edge is overlapped (crossing strands read as slashes)
+    L = (2 * float(hh(xi)) + rs.uniform(3, 8)) if long_ else rs.uniform(2.0, 6.5)
+    hw = rs.uniform(2.6, 3.6) if long_ else rs.uniform(4.0, 7.5)
+    lean = (xi - XC) / 70 * rs.uniform(1.5, 4.0) + rs.uniform(-1.0, 1.0)
+    spikes.append((xi, hw, L, lean, long_))
+    xi += rs.uniform(7.0, 12.0)
+d0 = y - btop(x)                                   # depth below the band's top edge (ref px)
+cov = np.zeros_like(band)
+for sx, hw, L, lean, long_ in spikes:
+    t = np.clip(d0 / L, 0, 1)
+    cx_ = sx + lean * t ** 1.3
+    half = hw * (1 - t) ** (0.9 if long_ else 0.6)
+    c = np.clip((half - np.abs(x - cx_)) * K * 0.9 + 0.5, 0, 1) * (d0 < L) * (d0 > -6)
+    cov = np.maximum(cov, c)
+cov = np.maximum(cov, np.clip((1.2 - d0) * K + 0.5, 0, 1) * (d0 > -6))   # hair always covers the very top edge
+# side hair hangs over the right end of the band, so it wraps behind the head
+cov = np.maximum(cov, np.clip((5.0 - skull * 69) * K * 0.5, 0, 1) * (x > XC))
+# cover the band's own top outline too (it sits under the hair)
+bandR = ndimage.grey_dilation(band, size=(int(4 * K) | 1, int(4 * K) | 1))
+cov *= np.clip(bandR * 4, 0, 1)
+# soft shadow the hair casts on the band, then a thin hair outline where it sits on the band
+lsh = np.clip(ndimage.gaussian_filter(ndimage.shift(cov, (1.4 * K, 0.6 * K), order=1), 1.1 * K) - cov, 0, 1) * band
 crop = crop * (1 - 0.6 * lsh[..., None])
-hairline = np.array([0.24, 0.25, 0.29], np.float32)
-r_ = 1.1 * K
-ring = np.clip(ndimage.grey_dilation(lockm, footprint=(np.hypot(*np.mgrid[-int(r_):int(r_) + 1, -int(r_):int(r_) + 1]) <= r_)), 0, 1) * band
-ring = ndimage.gaussian_filter(ring, 0.6)
-crop = crop * (1 - ring[..., None]) + hairline * ring[..., None]
-# lock shading: slightly grey toward the tips so they read as separate strands
-tipshade = np.clip((y - (yc(x) - hh(x))) / 26, 0, 1) * 0.12
-crop = crop * (1 - lockm[..., None]) + np.clip(hairtex * (1 - tipshade[..., None]), 0, 1) * lockm[..., None]
-# strand lines inside each clump, like the original hair's line work
-def _strands(d, T):
-    for lx, w, ln, lean in locks:
-        top = yc(lx) - hh(lx) - 4
-        for off in (-0.22, 0.18):
-            pts = [T(lx + off * w * (1 - s_) + lean * s_ ** 1.6 * 0.9, top + (ln + 4) * s_ * 0.85) for s_ in np.linspace(0.15, 1, 10)]
-            d.line(pts, fill=150, width=max(1, int(0.55 * K * SS)))
-strand = draw_mask(_strands) * ndimage.grey_erosion(lockm, size=(5, 5))
-crop = crop * (1 - 0.55 * strand[..., None]) + hairline * 0.55 * strand[..., None]
+r_ = 0.9 * K
+edge = np.clip(ndimage.grey_dilation(cov, footprint=(np.hypot(*np.mgrid[-int(r_):int(r_) + 1, -int(r_):int(r_) + 1]) <= r_)) - cov, 0, 1) * band
+edge = ndimage.gaussian_filter(edge, 0.5)
+hairline = np.array([0.22, 0.23, 0.28], np.float32)
+crop = crop * (1 - 0.85 * edge[..., None]) + hairline * 0.85 * edge[..., None]
+crop = crop * (1 - cov[..., None]) + crop0 * cov[..., None]
 
 out = art.copy()
 out[cy0:cy0 + ch, cx0:cx0 + cw] = np.clip(crop, 0, 1)
 Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(out_p)
 
 # Matte: original with the new shapes filled dark so the flood fill keeps them.
-cover = np.clip(band + tA + tB + knot, 0, 1)
+cover = np.clip(band * (1 - cov) + tA + tB + knot, 0, 1)
 cover = ndimage.binary_dilation(cover > 0.3, iterations=2 * K)
 full = np.zeros((Hx, Wx), bool); full[cy0:cy0 + ch, cx0:cx0 + cw] = cover
 fm = np.asarray(Image.fromarray(full.astype(np.uint8) * 255).resize(orig.size, Image.BOX)) > 40

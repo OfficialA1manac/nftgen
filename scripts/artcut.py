@@ -24,7 +24,7 @@ def cutout(src_path, matte_path=None, work_height=None, coord_height=None, sharp
     k = H / coord_h
     if sharpen:
         from PIL import ImageFilter
-        src = src.filter(ImageFilter.UnsharpMask(radius=1.4, percent=int(60 * sharpen), threshold=2))
+        src = src.filter(ImageFilter.UnsharpMask(radius=1.6, percent=int(85 * sharpen), threshold=2))
 
     key = key.copy()
     for p in [(0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1), (W // 2, 0), (W // 2, H - 1), (0, H // 2), (W - 1, H // 2)]:
@@ -32,11 +32,24 @@ def cutout(src_path, matte_path=None, work_height=None, coord_height=None, sharp
             ImageDraw.floodfill(key, p, (255, 0, 255), thresh=38)
     kk = np.asarray(key).astype(np.int16)
     bgmask = (kk[..., 0] == 255) & (kk[..., 1] == 0) & (kk[..., 2] == 255)
-    alpha = ndimage.binary_opening(~bgmask, iterations=max(1, round(k))).astype(np.float32)
-    alpha = ndimage.gaussian_filter(alpha, 0.8 * k)
     rgb = np.asarray(src).astype(np.float32) / 255
-    n = max(3, round(3 * k)) | 1
-    inner = ndimage.grey_erosion(rgb, size=(n, n, 1))
+    if matte_path:
+        # The matte is coarse (traced at its own, lower resolution). Snap the edge to the
+        # high-res art: inside a narrow band around the coarse edge, near-white pixels that
+        # connect to the background are background, so the cut lands on the art's line work.
+        fg = ~bgmask
+        r = max(2, round(3 * k))
+        outer = ndimage.binary_dilation(fg, iterations=r)
+        inner_fg = ndimage.binary_erosion(fg, iterations=r)
+        lum = rgb.mean(2); sat = rgb.max(2) - rgb.min(2)
+        whiteish = (lum > 0.9) & (sat < 0.08)
+        grow = ~outer | (outer & ~inner_fg & whiteish)
+        lab, _ = ndimage.label(grow)
+        keep = np.unique(lab[~outer]); keep = keep[keep > 0]
+        bgmask = np.isin(lab, keep)
+    alpha = ndimage.binary_opening(~bgmask, iterations=max(1, round(k * 0.5))).astype(np.float32)
+    alpha = ndimage.gaussian_filter(alpha, 0.65)          # ~1 px anti-aliasing, not a blur
+    inner = ndimage.grey_erosion(rgb, size=(3, 3, 1))
     edge = ((alpha > 0.02) & (alpha < 0.98))[..., None]
     rgb = np.where(edge, np.minimum(rgb, inner + 0.08), rgb)
     return rgb.astype(np.float32), alpha.astype(np.float32), k

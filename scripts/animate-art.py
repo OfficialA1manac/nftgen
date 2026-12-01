@@ -188,13 +188,15 @@ def frame(i):
     fa = fig[..., 3:4]
     figrgb = fig[..., :3]
     if P > 0.01:
-        rim = np.clip(ndimage.gaussian_filter(fa[..., 0], 2 * kS) - ndimage.grey_erosion(fa[..., 0], size=(round(7 * kS) | 1,) * 2), 0, 1)
+        rim = np.clip(ndimage.gaussian_filter(fa[..., 0], 1.2 * kS) - ndimage.grey_erosion(fa[..., 0], size=(round(5 * kS) | 1,) * 2), 0, 1)
         figrgb = figrgb + rim[..., None] * col[None, None, :] * 0.9 * P
     canvas = canvas * (1 - fa) + figrgb * fa
 
     # Eye glow, computed in a local window around each eye.
     R = int(140 * kS)
+    emid = sum(e[0] for e in eyes) / len(eyes)
     for ex, ey in eyes:
+        sd = -1.0 if ex < emid else 1.0                 # streak points outward, never across the face
         exs, eys = cx0 + (ex + PX) * sc, cy0 + (ey + PT) * sc
         x0, x1 = max(0, int(exs) - R), min(S, int(exs) + R)
         y0, y1 = max(0, int(eys) - R // 3), min(S, int(eys) + R // 3)
@@ -205,8 +207,9 @@ def frame(i):
         g = np.exp(-1.6 * eq ** 2) * (0.18 + 0.55 * P) * ss(0.95 * Ri, 1.6 * Ri, r)
         g = g + np.exp(-(r / ((9 + 12 * P) * kS)) ** 2) * 0.25 * P * ss(1.1 * Ri, 1.8 * Ri, r)
         if P > 0.5:
-            L = 110 * P * kS
-            g = g + np.exp(-((Y - eys) / (1.6 * kS)) ** 2) * np.clip(1 - (exs - Ri - X) / L, 0, 1) * (X < exs - Ri * 0.8) * (X > exs - Ri - L) * 0.8 * (P - 0.5) * 2
+            L = 80 * P * kS
+            ox_ = (X - exs) * sd - Ri                        # distance outward past the iris
+            g = g + np.exp(-((Y - eys) / (1.6 * kS)) ** 2) * np.clip(1 - ox_ / L, 0, 1) * (ox_ > -0.2 * Ri) * (ox_ < L) * 0.8 * (P - 0.5) * 2
         canvas[y0:y1, x0:x1] += g[..., None] * col[None, None, :]
 
     if 0.448 < t < 0.462:
