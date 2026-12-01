@@ -27,3 +27,10 @@
 - [x] Verified headless Chrome: idle glow -> tap surge -> holds -> tap -> idle; no console errors
 - [x] animate-art.py --idle so GIF/MP4/still share the light resting glow
 - [ ] flare-resolve.js: switch animation_url to the HTML once all characters use the art pipeline (keep MP4 in properties.files)
+
+## Kurogane Rai v3 (NaaNime #001)
+- [x] Navy cloud bandana + knot + fluttering tails (art-edits/kurogane_v3_bandana.py), flutter map in renderer + WebGL player
+- [x] v3 interactive HTML, 4K60 MP4, wallet GIF, 4096 still
+- [x] Metadata draft: collections/naanime/characters/001-kurogane-rai.json
+- [ ] Creator answers: wallet, editions/rarity, contract, royalties, links -> finalize metadata + contractURI
+- [ ] Deploy (creator-signed), pin to IPFS, mint, verify live on explorer + marketplace

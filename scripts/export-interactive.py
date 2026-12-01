@@ -36,6 +36,7 @@ ap.add_argument('--idle', type=float, default=0.2, help='resting power level (li
 ap.add_argument('--loop', type=float, default=4.0, help='seconds per wind/noise cycle')
 ap.add_argument('--title', default='NaaNime')
 ap.add_argument('--quality', type=int, default=90)
+ap.add_argument('--flutter', default=None, help='grayscale flutter map (reference res)')
 ap.add_argument('--no-hint', action='store_true')
 a = ap.parse_args()
 
@@ -57,7 +58,16 @@ art_uri = b64(art_img, 'WEBP', quality=a.quality, alpha_quality=100, method=6)
 d = ndimage.distance_transform_edt(~(rgba[..., 3] > 0.5)).astype(np.float32) / k
 ref_size = (round(Wp / k), round(Hp / k))
 d = np.asarray(Image.fromarray(d, 'F').resize(ref_size, Image.BILINEAR))
-dist_uri = b64(Image.fromarray(np.clip(d + 0.5, 0, 255).astype(np.uint8), 'L'), 'PNG', optimize=True)
+dch = np.clip(d + 0.5, 0, 255).astype(np.uint8)
+# G channel: flutter weight (loose cloth) on the same padded reference grid.
+fch = np.zeros_like(dch)
+if a.flutter:
+    W0r, H0r = round(W / k), round(H / k)
+    f = np.asarray(Image.open(a.flutter).convert('L').resize((W0r, H0r), Image.BILINEAR))
+    PTr, PXr = round(PT / k), round(PX / k)
+    hh_, ww_ = min(H0r, fch.shape[0] - PTr), min(W0r, fch.shape[1] - PXr)
+    fch[PTr:PTr + hh_, PXr:PXr + ww_] = f[:hh_, :ww_]
+dist_uri = b64(Image.fromarray(np.dstack([dch, fch, np.zeros_like(dch)]), 'RGB'), 'PNG', optimize=True)
 
 rng = np.random.default_rng(7)
 nz = ndimage.gaussian_filter(rng.normal(size=(316 * 2, 212)), (14, 1.6), mode='wrap')

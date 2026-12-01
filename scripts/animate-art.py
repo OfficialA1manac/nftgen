@@ -35,6 +35,7 @@ ap.add_argument('--matte', default=None, help='cut out using this image (e.g. th
 ap.add_argument('--coord-height', type=float, default=None, help='height of the image the coordinates refer to')
 ap.add_argument('--work-height', type=int, default=None, help='resample the art to this height first')
 ap.add_argument('--workers', type=int, default=2)
+ap.add_argument('--flutter', default=None, help='grayscale map (reference res) of loose cloth that flutters, e.g. bandana tails')
 ap.add_argument('--idle', type=float, default=0.0, help='resting power level (0 = no glow, 0.2 = light glow)')
 ap.add_argument('--crf', type=int, default=16)
 ap.add_argument('--gif-size', type=int, default=720)
@@ -71,6 +72,11 @@ outside = np.maximum(ss(b0 + 10 * k, b0 - 40 * k, xx), ss(b1 - 10 * k, b1 + 40 *
 coatW = (ss(a.coat_top * k, (a.coat_top + 380) * k, yy) * outside).astype(np.float32)
 hairW = ss(a.hair_bottom * k, 10 * k, yy).astype(np.float32)
 torsoW = ss(H0 * 0.85, H0 * 0.15, yy).astype(np.float32)
+if a.flutter:
+    flW = np.asarray(Image.open(a.flutter).convert('L').resize((W0, H0), Image.BILINEAR)).astype(np.float32) / 255
+    flW = np.pad(flW, ((PT, 0), (PX, PX)))
+else:
+    flW = np.zeros((H, W), np.float32)
 
 # Aura works on a half-resolution grid (it is blurred anyway).
 AH, AW = (H + 1) // 2, (W + 1) // 2
@@ -120,8 +126,10 @@ def frame(i):
     TAU = 2 * math.pi
     wind = 0.35 + 1.0 * P
     dx = (coatW * (math.sin(TAU * t * 2) * 7 + math.sin(TAU * t * 5 + 1.3) * 3 * P - 6 * P) * wind
-          + hairW * (math.sin(TAU * t * 3 + 0.4) * 2.2 - 3.5 * P) * wind) * k
-    dy = (torsoW * (math.sin(TAU * t * 2) * 1.6 - 3 * P) + coatW * (-4 * P) * np.abs(np.sin(TAU * t * 4 + xx / (60 * k)))) * k
+          + hairW * (math.sin(TAU * t * 3 + 0.4) * 2.2 - 3.5 * P) * wind
+          + flW * (np.sin(TAU * t * 3 + 0.8 + yy / (22 * k)) * 4.0 - 8 * P) * wind) * k
+    dy = (torsoW * (math.sin(TAU * t * 2) * 1.6 - 3 * P) + coatW * (-4 * P) * np.abs(np.sin(TAU * t * 4 + xx / (60 * k)))
+          + flW * (np.sin(TAU * t * 4 + xx / (16 * k)) * 2.5 * (0.6 + P) - 3 * P)) * k
     coords = [yy + PT - dy, xx + PX - dx]
     warped = np.dstack([ndimage.map_coordinates(art[..., c], coords, order=1, mode='constant') for c in range(4)])
 
