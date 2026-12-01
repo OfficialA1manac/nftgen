@@ -22,6 +22,7 @@ export const CHARACTERS = {
     power: { name: 'Flowing Fang', desc: 'Copies every style he has fought; strikes trail like running water.' },
     style: { color: C(28, 32, 80), hair: C(0, 0, 7), hairStyle: 'messy', eyes: 'angry', eyeColor: C(2, 85, 48), glowEyes: 0.35, auraHue: 2,
       coat: C(0, 0, 9), coatLong: true, lapels: true, shirt: C(30, 8, 90), collar: true, belt: C(0, 0, 14), buckle: C(0, 0, 55), pants: C(0, 0, 11), cuffs: true, boots: C(0, 0, 6) },
+    front: { scar: true },
     palette: [['Skin', C(28, 32, 80)], ['Coat', C(0, 0, 9)], ['Shirt', C(30, 8, 90)], ['Eyes', C(2, 85, 48)], ['Hair', C(0, 0, 7)], ['Aura', C(2, 90, 60)]],
     poses: { stand: STAND, guard: GUARD, power: PALM },
   },
