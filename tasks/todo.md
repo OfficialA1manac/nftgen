@@ -21,3 +21,9 @@
 - [x] animate-art.py: resolution-independent, precomputed distance field, padded canvas, multiprocess, H.264 level auto
 - [x] Render 2160x2160 @ 60fps, 4s loop; wallet GIF 800px @ 15fps; 4096 still
 - [ ] Apply the same pipeline to the remaining fighters once their art is provided
+
+## Tap-to-power interactive
+- [x] scripts/export-interactive.py + scripts/web/power-player.html (WebGL, self-contained)
+- [x] Verified headless Chrome: idle glow -> tap surge -> holds -> tap -> idle; no console errors
+- [x] animate-art.py --idle so GIF/MP4/still share the light resting glow
+- [ ] flare-resolve.js: switch animation_url to the HTML once all characters use the art pipeline (keep MP4 in properties.files)

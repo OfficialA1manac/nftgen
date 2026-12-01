@@ -24,3 +24,11 @@
 2. `python3 scripts/animate-art.py art_x4.png OUT --matte original.jpg --coord-height <orig h> --work-height 2600 --size 2160 --fps 60 --seconds 4 --eyes x,y x,y --hue H --gif-size 800 --gif-fps 15`
    -> anim.mp4 (H.264 High@5.2, yuv420p, faststart = animation_url), anim.gif (wallet `image`), still.png.
    Coordinates (eyes, coat band...) are given in original-art pixels; all effects scale with resolution.
+
+## Interactive tap-to-power NFT (Dec 2026)
+`python3 scripts/export-interactive.py art_x4.png out.html --matte original.jpg --coord-height <orig h> --eyes x,y x,y --hue H [--idle 0.2]`
+-> one self-contained HTML (~0.4 MB, WebGL; CSS drop-shadow fallback). Idle = light glow; tap = surge (flash, shake,
+push-in, full aura) and holds; tap again = power down. `?p=1` starts powered. Same motion model as animate-art.py
+(shared cut-out in scripts/artcut.py). Template: scripts/web/power-player.html.
+Metadata plan: animation_url = .html (text/html), image = idle->surge GIF, properties.files keeps the MP4.
+Marketplaces that don't run HTML fall back to the GIF/MP4 (no tap).

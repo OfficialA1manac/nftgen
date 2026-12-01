@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>__TITLE__</title>
+<style>
+html,body{margin:0;width:100%;height:100%;background:#060507;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block;cursor:pointer;outline:none}
+#fb{position:fixed;left:0;top:0;right:0;bottom:0;margin:auto;max-width:100%;max-height:100%;display:none;cursor:pointer;transition:filter .6s}
+#hint{position:fixed;left:0;right:0;top:2.6%;text-align:center;font:600 11px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:rgba(190,225,255,.7);pointer-events:none;opacity:0;transition:opacity .9s}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" role="button" aria-label="Tap to power up"></canvas>
+<img id="fb" alt="">
+<div id="hint">Tap to power up</div>
+<script>
+"use strict";
+// Interactive power-up NFT. Idle = light glow; tap = surge and hold; tap again = power down.
+const CFG = __PARAMS__;
+const ART = "__ART__", DIST = "__DIST__", NOISE = "__NOISE__";
+
+const cv = document.getElementById('c'), hint = document.getElementById('hint');
+const TAU = Math.PI * 2;
+const RAMP_UP = 0.8, RAMP_DOWN = 0.6;          // seconds (match the video version)
+let target = /[?&]p(owered)?=1/.test(location.search) ? 1 : 0;
+let u = target, surge = -1e9, E = 0, last = 0, t0 = 0, tapped = false;
+
+function toggle(e) {
+  if (e) e.preventDefault();
+  target = 1 - target;
+  if (!tapped) { tapped = true; hint.style.opacity = 0; }
+  cv.setAttribute('aria-label', target ? 'Tap to power down' : 'Tap to power up');
+}
+if (window.PointerEvent) cv.addEventListener('pointerdown', toggle); else cv.addEventListener('click', toggle);
+cv.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') toggle(e); });
+if (CFG.hint && !target) {
+  setTimeout(() => { if (!tapped) hint.style.opacity = 1; }, 700);
+  setTimeout(() => { hint.style.opacity = 0; }, 5200);
+}
+
+function load(src) {
+  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+}
+
+// Same motion model as scripts/animate-art.py (reference-pixel units).
+function ss(e0, e1, x) { let v = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return v * v * (3 - 2 * v); }
+function disp(x, y, P, t) {
+  const [b0, b1, ct, hb] = CFG.coat;
+  const outside = Math.max(ss(b0 + 10, b0 - 40, x), ss(b1 - 10, b1 + 40, x));
+  const coatW = ss(ct, ct + 380, y) * outside, hairW = ss(hb, 10, y), torsoW = ss(CFG.H0 * 0.85, CFG.H0 * 0.15, y);
+  const wind = 0.35 + P;
+  return [
+    (coatW * (Math.sin(TAU * t * 2) * 7 + Math.sin(TAU * t * 5 + 1.3) * 3 * P - 6 * P) + hairW * (Math.sin(TAU * t * 3 + 0.4) * 2.2 - 3.5 * P)) * wind,
+    torsoW * (Math.sin(TAU * t * 2) * 1.6 - 3 * P) + coatW * (-4 * P) * Math.abs(Math.sin(TAU * t * 4 + x / 60)),
+  ];
+}
+
+// ------------------------------------------------------------------ fallback (no WebGL)
+function fallback() {
+  cv.style.display = 'none';
+  const img = document.getElementById('fb');
+  img.src = ART; img.style.display = 'block';
+  const c = CFG.col.map(v => Math.round(v * 255)).join(',');
+  const paint = () => {
+    img.style.filter = target
+      ? `drop-shadow(0 0 6px rgba(${c},1)) drop-shadow(0 0 28px rgba(${c},.9)) brightness(1.08)`
+      : `drop-shadow(0 0 4px rgba(${c},.55)) drop-shadow(0 0 14px rgba(${c},.3))`;
+  };
+  img.addEventListener(window.PointerEvent ? 'pointerdown' : 'click', e => { toggle(e); paint(); });
+  paint();
+}
+
+const gl = cv.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false })
+        || cv.getContext('experimental-webgl', { alpha: false });
+if (!gl) fallback(); else start().catch(err => { console.error(err); fallback(); });
+
+// ------------------------------------------------------------------ shaders
+const HEAD = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes, uCanvas, uOff;
+uniform float uSq, uP, uT, uH0;
+uniform vec3 uCam;
+uniform vec4 uCoat, uPad;
+const float TAU = 6.2831853;
+vec2 sq() { vec2 f = gl_FragCoord.xy / uRes * uCanvas; return (vec2(f.x, uCanvas.y - f.y) - uOff) / uSq; }
+vec2 toRef(vec2 q) { return (q - uCam.xy) / uCam.z; }
+float ssf(float e0, float e1, float x) { float v = clamp((x - e0) / (e1 - e0), 0.0, 1.0); return v * v * (3.0 - 2.0 * v); }
+vec2 disp(vec2 r) {
+  float outside = max(ssf(uCoat.x + 10.0, uCoat.x - 40.0, r.x), ssf(uCoat.y - 10.0, uCoat.y + 40.0, r.x));
+  float coatW = ssf(uCoat.z, uCoat.z + 380.0, r.y) * outside;
+  float hairW = ssf(uCoat.w, 10.0, r.y);
+  float torsoW = ssf(uH0 * 0.85, uH0 * 0.15, r.y);
+  float P = uP, t = uT, wind = 0.35 + P;
+  float dx = (coatW * (sin(TAU * t * 2.0) * 7.0 + sin(TAU * t * 5.0 + 1.3) * 3.0 * P - 6.0 * P) + hairW * (sin(TAU * t * 3.0 + 0.4) * 2.2 - 3.5 * P)) * wind;
+  float dy = torsoW * (sin(TAU * t * 2.0) * 1.6 - 3.0 * P) + coatW * (-4.0 * P) * abs(sin(TAU * t * 4.0 + r.x / 60.0));
+  return vec2(dx, dy);
+}
+vec2 artUV(vec2 r) { return (r + uPad.xy) / uPad.zw; }
+float inside(vec2 uv) { return step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0); }
+`;
+const VS_QUAD = `attribute vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+const FS_FLAME = HEAD + `
+uniform sampler2D uDist, uNoise; uniform float uRise;
+void main() {
+  vec2 r = toRef(sq());
+  vec2 uv = artUV(r - disp(r));
+  float d = inside(uv) > 0.5 ? texture2D(uDist, uv).r * 255.0 : 255.0;
+  vec2 nuv = artUV(r);
+  float nz = texture2D(uNoise, vec2(clamp(nuv.x, 0.0, 1.0), fract(nuv.y + uRise))).r;
+  float reach = 24.0 + 64.0 * uP;
+  float up = clamp(1.25 - r.y / uH0, 0.4, 1.25);
+  float fl = clamp(1.0 - d / (reach * up * (0.15 + 1.6 * nz * nz)), 0.0, 1.0) * step(0.35, d) * uP;
+  gl_FragColor = vec4(fl, fl, fl, 1.0);
+}`;
+
+const FS_BLUR = `precision mediump float;
+uniform sampler2D uTex; uniform vec2 uRes, uStep;
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes; float acc = 0.0, w = 0.0;
+  for (int i = -6; i <= 6; i++) { float x = float(i) / 2.5; float k = exp(-0.5 * x * x); acc += texture2D(uTex, uv + uStep * float(i)).r * k; w += k; }
+  gl_FragColor = vec4(vec3(acc / w), 1.0);
+}`;
+
+const FS_BG = HEAD + `
+uniform sampler2D uFl, uGl; uniform vec3 uCol, uDark, uHot;
+void main() {
+  vec2 q = sq(); float br = length(q - vec2(0.5, 0.48));
+  vec3 base = max(0.11 - br * 0.09, 0.02) * vec3(1.0, 0.92, 0.95);
+  float fy = clamp((q.y - 0.9) / 0.1, 0.0, 1.0);
+  base = base * (1.0 - fy * 0.35) + fy * 0.35 * vec3(0.08, 0.06, 0.06);
+  base += uDark * 0.55 * uP * clamp(0.7 - br, 0.0, 1.0);
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float f = texture2D(uFl, uv).r, g = texture2D(uGl, uv).r;
+  gl_FragColor = vec4(base + f * uCol * 1.05 + f * f * f * uHot * 0.9 + g * uCol * 0.45, 1.0);
+}`;
+
+const FS_FIG = HEAD + `
+uniform sampler2D uArt; uniform vec3 uCol; uniform float uRimR;
+vec4 art(vec2 r) { vec2 uv = artUV(r); return texture2D(uArt, uv) * inside(uv); }
+void main() {
+  vec2 r = toRef(sq()); vec2 s = r - disp(r);
+  vec4 c = art(s);
+  if (c.a < 0.002) { gl_FragColor = vec4(0.0); return; }
+  float mn = 1.0, av = 0.0;
+  for (int i = 0; i < 8; i++) { float an = float(i) * 0.7853982; float a = art(s + vec2(cos(an), sin(an)) * uRimR).a; mn = min(mn, a); av += a; }
+  float rim = clamp(mix(c.a, av / 8.0, 0.5) - mn, 0.0, 1.0);
+  gl_FragColor = vec4(c.rgb + rim * uCol * 0.9 * uP * c.a, c.a);   // premultiplied
+}`;
+
+const FS_EYES = HEAD + `
+uniform vec2 uE0, uE1; uniform vec3 uCol; uniform float uFlash;
+float eye(vec2 q, vec2 e) {
+  vec2 d = (q - e) * 1080.0; float r = length(d); float P = uP;
+  float a1 = r / (2.5 + 3.5 * P), a2 = r / (8.0 + 10.0 * P);
+  float g = exp(-a1 * a1) * (0.5 + 1.2 * P) + exp(-a2 * a2) * 0.22 * P;
+  if (P > 0.5) {
+    float L = 110.0 * P, x = -d.x, yy = d.y / 1.6;
+    g += exp(-yy * yy) * clamp(1.0 - x / L, 0.0, 1.0) * step(0.0, x) * step(x, L) * 0.8 * (P - 0.5) * 2.0;
+  }
+  return g;
+}
+void main() { vec2 q = sq(); gl_FragColor = vec4((eye(q, uE0) + eye(q, uE1)) * uCol + uFlash, 1.0); }`;
+
+const FS_VIG = HEAD + `
+void main() { vec2 q = sq(); float v = clamp(1.15 - length(q - vec2(0.5, 0.48)) * 0.6, 0.0, 1.0); gl_FragColor = vec4(v, v, v, 1.0); }`;
+
+const VS_EMB = `
+attribute vec4 aE; attribute vec3 aC; uniform vec2 uCanvas; varying vec4 vC; varying float vS;
+void main() {
+  gl_Position = vec4(aE.x / uCanvas.x * 2.0 - 1.0, 1.0 - aE.y / uCanvas.y * 2.0, 0.0, 1.0);
+  gl_PointSize = aE.z * 2.0 + 3.0; vS = aE.z; vC = vec4(aC, aE.w);
+}`;
+const FS_EMB = `precision mediump float; varying vec4 vC; varying float vS;
+void main() {
+  vec2 p = (gl_PointCoord - 0.5) * (vS * 2.0 + 3.0);
+  float f = abs(p.x) / (0.6 * vS) + abs(p.y) / vS;
+  float a = vC.a * (1.0 - smoothstep(1.0 - 1.2 / vS, 1.0 + 1.2 / vS, f));
+  gl_FragColor = vec4(vC.rgb * a, a);
+}`;
+
+// ------------------------------------------------------------------ GL helpers
+function compile(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const U = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; U[name] = gl.getUniformLocation(p, name); }
+  return { p, U };
+}
+function texFrom(src, premul) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!premul);
+  if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+    gl.texParameteri(gl.TEXTURE_2D, k, v);
+  return t;
+}
+function target2D(w, h) {
+  const tex = texFrom(null); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { tex, fb, w, h };
+}
+// Resample the art to about 1 texel per screen pixel (stepwise halving keeps it sharp, no aliasing).
+function scaledArt(img, w, h) {
+  let src = img, sw = img.width, sh = img.height;
+  while (sw / 2 >= w && sh / 2 >= h) {
+    const c = document.createElement('canvas'); c.width = sw = Math.round(sw / 2); c.height = sh = Math.round(sh / 2);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, sw, sh); src = c;
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h);
+  return c;
+}
+
+// ------------------------------------------------------------------ main
+async function start() {
+  const [artImg, distImg, noiseImg] = await Promise.all([load(ART), load(DIST), load(NOISE)]);
+  const prog = {
+    flame: compile(VS_QUAD, FS_FLAME), blur: compile(VS_QUAD, FS_BLUR), bg: compile(VS_QUAD, FS_BG),
+    fig: compile(VS_QUAD, FS_FIG), eyes: compile(VS_QUAD, FS_EYES), vig: compile(VS_QUAD, FS_VIG), emb: compile(VS_EMB, FS_EMB),
+  };
+  const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const embBuf = gl.createBuffer();
+  const distTex = texFrom(distImg), noiseTex = texFrom(noiseImg);
+  const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+
+  // Ember seeds: same distribution as the video renderer.
+  const N = 90, emb = [];
+  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < N; i++) emb.push([-0.15 + rnd() * 1.3, rnd(), 0.6 + rnd(), 2 + rnd() * 5, rnd()]);
+  const embData = new Float32Array(N * 7);
+
+  let Wc, Hc, Sq, offX, offY, fbFl, fbSm, fbTmp, fbGl, artTex = null, artScale = 0;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+    const cap = Math.min(2560, maxTex) / Math.max(w, h); if (cap < 1) { w = Math.round(w * cap); h = Math.round(h * cap); }
+    cv.width = Wc = Math.max(1, w); cv.height = Hc = Math.max(1, h);
+    Sq = Math.min(Wc, Hc); offX = (Wc - Sq) / 2; offY = (Hc - Sq) / 2;
+    for (const f of [fbFl, fbSm, fbTmp, fbGl]) if (f) { gl.deleteTexture(f.tex); gl.deleteFramebuffer(f.fb); }
+    fbFl = target2D(Math.ceil(Wc / 2), Math.ceil(Hc / 2));
+    const sw = Math.ceil(Wc / 8), sh = Math.ceil(Hc / 8);
+    fbSm = target2D(sw, sh); fbTmp = target2D(sw, sh); fbGl = target2D(sw, sh);
+    // texels per reference px needed at full zoom (figure 0.9 * 1.22 of the square)
+    const need = Math.min(0.9 * 1.22 * Sq / CFG.H0, artImg.height / CFG.padH, maxTex / Math.max(CFG.padW, CFG.padH));
+    if (!artTex || Math.abs(need - artScale) / artScale > 0.15) {
+      if (artTex) gl.deleteTexture(artTex);
+      artScale = need;
+      artTex = texFrom(scaledArt(artImg, Math.round(CFG.padW * need), Math.round(CFG.padH * need)), true);
+    }
+  }
+  let rT = 0; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(resize, 120); });
+  resize();
+
+  function quadPass(pr, fb, w, h, uni) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb ? fb.fb : null);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(pr.p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    const loc = gl.getAttribLocation(pr.p, 'aPos');
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = pr.U; let unit = 0;
+    const set = (k, v) => {
+      const L = U[k]; if (L == null) return;
+      if (v instanceof WebGLTexture) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(L, unit++); }
+      else if (typeof v === 'number') gl.uniform1f(L, v);
+      else gl['uniform' + v.length + 'fv'](L, v);
+    };
+    set('uRes', [w, h]);
+    for (const k in common) set(k, common[k]);
+    for (const k in uni) set(k, uni[k]);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  let common = {};
+  t0 = last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const prevU = u;
+    u = target ? Math.min(1, u + dt / RAMP_UP) : Math.max(0, u - dt / RAMP_DOWN);
+    if (target && prevU < 0.9 && u >= 0.9) surge = now;
+    const P = CFG.idle + (1 - CFG.idle) * u * u * (3 - 2 * u);
+    const t = (((now - t0) / 1000) / CFG.loop) % 1;
+    E += dt / CFG.loop * (0.6 + P);
+
+    const sS = (now - surge) / 1000;
+    let shx = 0, shy = 0, flash = 0;
+    if (sS >= 0 && sS < 0.36) { const tt = sS / CFG.loop; shx = Math.sin(tt * 977) * 6 / 1080; shy = Math.cos(tt * 613) * 4 / 1080; }
+    if (Math.abs(sS - 0.1) < 0.028) flash = (1 - Math.abs(sS - 0.1) / 0.028) * 0.35;
+
+    const W0 = CFG.W0, H0 = CFG.H0, scale = 0.9 / H0, zoom = 1 + 0.22 * P, sc = scale * zoom;
+    const cx = (1 - W0 * scale) / 2 - (W0 * sc - W0 * scale) / 2 + shx;
+    const cy = 0.975 - H0 * scale - (H0 * sc - H0 * scale) * 0.12 + shy;
+    common = {
+      uCanvas: [Wc, Hc], uOff: [offX, offY], uSq: Sq, uP: P, uT: t, uH0: H0, uCam: [cx, cy, sc],
+      uCoat: CFG.coat, uPad: [CFG.PX, CFG.PT, CFG.padW, CFG.padH],
+    };
+
+    gl.disable(gl.BLEND);
+    const rise = (t * 3) % 1;
+    quadPass(prog.flame, fbFl, fbFl.w, fbFl.h, { uDist: distTex, uNoise: noiseTex, uRise: rise });
+    quadPass(prog.flame, fbSm, fbSm.w, fbSm.h, { uDist: distTex, uNoise: noiseTex, uRise: rise });
+    const sig = 22 / 1080 * Sq / 8 / 2.5;                       // big glow sigma, in low-res texels per tap
+    quadPass(prog.blur, fbTmp, fbSm.w, fbSm.h, { uTex: fbSm.tex, uStep: [sig / fbSm.w, 0] });
+    quadPass(prog.blur, fbGl, fbSm.w, fbSm.h, { uTex: fbTmp.tex, uStep: [0, sig / fbSm.h] });
+    quadPass(prog.bg, null, Wc, Hc, { uFl: fbFl.tex, uGl: fbGl.tex, uCol: CFG.col, uDark: CFG.dark, uHot: CFG.hot });
+
+    // embers (behind the figure)
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (let i = 0; i < N; i++) {
+      const [ex0, ey0, spd, sz, ph] = emb[i];
+      const y = (((ey0 - E * spd) % 1) + 1) % 1, x = ex0 + Math.sin(TAU * (t * 2 + ph)) * 0.02;
+      const a = (0.25 + 0.75 * P) * (0.4 + 0.6 * Math.abs(Math.sin(TAU * (t * 3 + ph))));
+      const o = i * 7;
+      embData[o] = offX + x * Sq; embData[o + 1] = offY + y * Sq; embData[o + 2] = sz * (0.7 + 0.6 * P) * Sq / 1080; embData[o + 3] = a;
+      for (let c = 0; c < 3; c++) embData[o + 4 + c] = Math.min(1, CFG.col[c] + 60 * ph / 255);
+    }
+    gl.useProgram(prog.emb.p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, embBuf); gl.bufferData(gl.ARRAY_BUFFER, embData, gl.DYNAMIC_DRAW);
+    const lE = gl.getAttribLocation(prog.emb.p, 'aE'), lC = gl.getAttribLocation(prog.emb.p, 'aC');
+    gl.enableVertexAttribArray(lE); gl.vertexAttribPointer(lE, 4, gl.FLOAT, false, 28, 0);
+    gl.enableVertexAttribArray(lC); gl.vertexAttribPointer(lC, 3, gl.FLOAT, false, 28, 16);
+    gl.uniform2fv(prog.emb.U.uCanvas, [Wc, Hc]);
+    gl.drawArrays(gl.POINTS, 0, N);
+    gl.disableVertexAttribArray(lC);
+
+    // figure
+    quadPass(prog.fig, null, Wc, Hc, { uArt: artTex, uCol: CFG.col, uRimR: (3.5 / 1080) / sc });
+
+    // eye glow (follows the head's breathing) + surge flash
+    gl.blendFunc(gl.ONE, gl.ONE);
+    const eyes = CFG.eyes.map(([ex, ey]) => { const [dx, dy] = disp(ex, ey, P, t); return [cx + (ex + dx) * sc, cy + (ey + dy) * sc]; });
+    quadPass(prog.eyes, null, Wc, Hc, { uE0: eyes[0], uE1: eyes[1] || eyes[0], uCol: CFG.col, uFlash: flash });
+
+    // vignette
+    gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+    quadPass(prog.vig, null, Wc, Hc, {});
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -18,7 +18,7 @@ usage: animate-art.py SRC OUTDIR --eyes x,y x,y --hue 205 [--size 2160] [--fps 6
 import argparse, math, os, subprocess
 from multiprocessing import Pool
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter  # noqa
 from scipy import ndimage
 
 ap = argparse.ArgumentParser()
@@ -35,6 +35,7 @@ ap.add_argument('--matte', default=None, help='cut out using this image (e.g. th
 ap.add_argument('--coord-height', type=float, default=None, help='height of the image the coordinates refer to')
 ap.add_argument('--work-height', type=int, default=None, help='resample the art to this height first')
 ap.add_argument('--workers', type=int, default=2)
+ap.add_argument('--idle', type=float, default=0.0, help='resting power level (0 = no glow, 0.2 = light glow)')
 ap.add_argument('--crf', type=int, default=16)
 ap.add_argument('--gif-size', type=int, default=720)
 ap.add_argument('--gif-fps', type=int, default=12)
@@ -48,35 +49,14 @@ def hsv(h, s, v):
     return np.array([r, g, b], np.float32)
 
 # ---------------------------------------------------------------- load + cut-out
-src = Image.open(a.src).convert('RGB')
-key = Image.open(a.matte).convert('RGB') if a.matte else src.copy()
-if key.size != src.size:
-    key = key.resize(src.size, Image.LANCZOS)
-coord_h = a.coord_height or src.size[1]
-if a.work_height and a.work_height != src.size[1]:
-    f = a.work_height / src.size[1]
-    nsz = (round(src.size[0] * f), a.work_height)
-    src, key = src.resize(nsz, Image.LANCZOS), key.resize(nsz, Image.LANCZOS)
-W, H = src.size
-k = H / coord_h                          # reference-space px -> working px
+from artcut import cutout, pads
+rgb, alpha, k = cutout(a.src, a.matte, a.work_height, a.coord_height)
+H, W = alpha.shape
 kS = a.size / 1080                       # tuned-at-1080 screen px -> output px
-
-key = key.copy()
-for p in [(0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1), (W // 2, 0), (W // 2, H - 1), (0, H // 2), (W - 1, H // 2)]:
-    if sum(key.getpixel(p)) > 600:
-        ImageDraw.floodfill(key, p, (255, 0, 255), thresh=38)
-kk = np.asarray(key).astype(np.int16)
-bgmask = (kk[..., 0] == 255) & (kk[..., 1] == 0) & (kk[..., 2] == 255)
-alpha = ndimage.binary_opening(~bgmask, iterations=max(1, round(k))).astype(np.float32)
-alpha = ndimage.gaussian_filter(alpha, 0.8 * k)
-rgb = np.asarray(src).astype(np.float32) / 255
-inner = ndimage.grey_erosion(rgb, size=(max(3, round(3 * k)) | 1, max(3, round(3 * k)) | 1, 1))
-edge = ((alpha > 0.02) & (alpha < 0.98))[..., None]
-rgb = np.where(edge, np.minimum(rgb, inner + 0.08), rgb)
 art = np.dstack([rgb, alpha]).astype(np.float32)
 # Transparent margin so the aura can extend beyond the art's own canvas.
 W0, H0 = W, H
-PT, PX = round(0.14 * H0), round(0.2 * W0)
+PT, PX = pads(W0, H0)
 art = np.pad(art, ((PT, 0), (PX, PX), (0, 0)))
 alpha = art[..., 3]
 H, W = art.shape[:2]
@@ -98,11 +78,12 @@ sil_dist_half = ndimage.distance_transform_edt(~(alpha[::2, ::2] > 0.5)).astype(
 ayy, axx = np.mgrid[0:AH, 0:AW].astype(np.float32)
 
 def power(t):
-    """0 calm -> 1 full power. Ramp 0.25-0.45, hold, release 0.85-1."""
-    if t < 0.25: return 0.0
-    if t < 0.45: x = (t - 0.25) / 0.2; return x * x * (3 - 2 * x)
-    if t < 0.85: return 1.0
-    x = (t - 0.85) / 0.15; return 1 - x * x * (3 - 2 * x)
+    """idle -> 1 full power. Ramp 0.25-0.45, hold, release 0.85-1."""
+    if t < 0.25: u = 0.0
+    elif t < 0.45: x = (t - 0.25) / 0.2; u = x * x * (3 - 2 * x)
+    elif t < 0.85: u = 1.0
+    else: x = (t - 0.85) / 0.15; u = 1 - x * x * (3 - 2 * x)
+    return a.idle + (1 - a.idle) * u
 
 rng = np.random.default_rng(7)
 N_EMB = 90

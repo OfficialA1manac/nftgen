@@ -12,3 +12,4 @@
 
 - Raster animation at 4K: never recompute distance transforms per frame at full res; precompute the silhouette distance field once (half res) and warp it with the same displacement as the art. Pad the cut-out canvas or the aura gets clipped flat at the art's border.
 - No torch available: Real-ESRGAN anime_6B runs in pure NumPy (scripts/upscale.py, im2col + BLAS, tiled) ~20 min for 848x1264 -> x4 on 2 cores.
+- Interactivity (tap/toggle) can't live in a video; use an HTML animation_url rendered live (WebGL) and keep GIF/MP4 as the image/fallback. Self-contained data URIs avoid relative-path breakage on gateways.
