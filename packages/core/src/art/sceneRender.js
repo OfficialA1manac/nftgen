@@ -589,6 +589,92 @@ export function renderSceneSVG(scene, { t = 0, size = 1024, seed = 1, warp = tru
         }
         break;
       }
+      case 'vortex': {        // wind funnel around a fighter
+        const c = jointOf(ai, 'pelvis', phase), env = Math.sin(Math.PI * u);
+        for (let i = 0; i < 12; i++) {
+          const y = GROUND - 10 - i * 46, rx = (70 + i * 16) * (0.5 + 0.5 * env), a0 = phase * TAU * 4 + i * 1.3;
+          const pts = [];
+          for (let k = 0; k <= 10; k++) { const a = a0 + (k / 10) * 2.6; pts.push(`${n(c.x + Math.cos(a) * rx)},${n(y + Math.sin(a) * rx * 0.24)}`); }
+          front.push(`<polyline points="${pts.join(' ')}" fill="none" stroke="${css(hsl(hue, 70, i % 2 ? 78 : 60))}" stroke-width="${n(9 - i * 0.4)}" stroke-linecap="round" stroke-opacity="${n(0.85 * env)}"/>`);
+        }
+        break;
+      }
+      case 'waterring': {     // looping rings of water
+        const c = jointOf(ai, 'chest', phase), env = Math.sin(Math.PI * u);
+        for (let k = 0; k < 3; k++) {
+          const rot = phase * 720 + k * 60, rx = (130 + k * 45) * (0.4 + 0.6 * env), ry = rx * 0.34;
+          front.push(`<g transform="translate(${n(c.x)} ${n(c.y)}) rotate(${n(rot)})"><ellipse rx="${n(rx)}" ry="${n(ry)}" fill="none" stroke="${css(hsl(hue, 85, 52))}" stroke-width="16" stroke-opacity="${n(0.8 * env)}"/><ellipse rx="${n(rx)}" ry="${n(ry)}" fill="none" stroke="#fff" stroke-width="4" stroke-opacity="${n(env)}" stroke-dasharray="60 40"/><circle cx="${n(rx)}" cy="0" r="12" fill="${css(hsl(hue, 90, 80))}" fill-opacity="${n(env)}"/></g>`);
+        }
+        break;
+      }
+      case 'embers': {
+        for (let i = 0; i < 46; i++) {
+          const x = rnd(es, i) * 1500 - 250 + Math.sin((phase * 2 + rnd(es, i + 5)) * TAU) * 20;
+          const y = 980 - ((phase * (1 + (i % 3)) + rnd(es, i + 9)) % 1) * 1000;
+          const sz = 6 + rnd(es, i + 13) * 12;
+          front.push(`<rect x="${n(x)}" y="${n(y)}" width="${n(sz)}" height="${n(sz)}" fill="${css(hsl(hue + rnd(es, i) * 30, 100, 60))}" fill-opacity="${n(0.5 + rnd(es, i + 2) * 0.5)}" transform="rotate(45 ${n(x)} ${n(y)})"/>`);
+        }
+        break;
+      }
+      case 'threads': {       // threads of light rising from the ground
+        const c = jointOf(ai, 'pelvis', phase), env = Math.sin(Math.PI * Math.min(1, u * 1.1));
+        for (let i = 0; i < 18; i++) {
+          const x = c.x + (rnd(es, i) - 0.5) * 620, h = 200 + rnd(es, i + 4) * 800 * Math.min(1, u * 2);
+          const wob = Math.sin((phase * 3 + rnd(es, i + 8)) * TAU) * 14;
+          back.push(`<path d="M${n(x)} ${GROUND + 6}Q${n(x + wob)} ${n(GROUND - h / 2)} ${n(x - wob * 0.5)} ${n(GROUND - h)}" fill="none" stroke="${css(hsl(hue, 100, 78))}" stroke-width="${n(2 + rnd(es, i + 2) * 4)}" stroke-linecap="round" stroke-opacity="${n(env * 0.9)}"/>`);
+        }
+        break;
+      }
+      case 'halo': {
+        const env = Math.sin(Math.PI * u);
+        front.push(`<ellipse cx="${n(at.x)}" cy="${n(at.y - 30)}" rx="${n(190 * env)}" ry="${n(34 * env)}" fill="none" stroke="${css(hsl(hue, 100, 80))}" stroke-width="7" stroke-opacity="${n(env)}"/><ellipse cx="${n(at.x)}" cy="${n(at.y - 30)}" rx="${n(120 * env)}" ry="${n(20 * env)}" fill="none" stroke="#fff" stroke-width="3" stroke-opacity="${n(env)}"/>`);
+        break;
+      }
+      case 'droplets': {      // glowing droplets that gather into the hands
+        const c = jointOf(ai, 'chest', phase), hands = jointOf(ai, 'hands', phase);
+        const pull = Math.max(0, (u - 0.75) / 0.25);
+        for (let i = 0; i < 18; i++) {
+          const fx0 = c.x + (rnd(es, i) - 0.5) * 620, fy0 = c.y - 120 + (rnd(es, i + 3) - 0.5) * 460 + Math.sin((phase * 2 + rnd(es, i + 6)) * TAU) * 14;
+          const x = fx0 + (hands.x - fx0) * pull * pull, y = fy0 + (hands.y - fy0) * pull * pull;
+          const r = (5 + rnd(es, i + 9) * 9) * Math.min(1, u * 4);
+          front.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 2.2)}" fill="${css(hsl(hue, 100, 60))}" fill-opacity=".3"/><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${css(hsl(hue + 10, 100, 78))}"/><circle cx="${n(x - r * 0.3)}" cy="${n(y - r * 0.3)}" r="${n(r * 0.35)}" fill="#fff"/>`);
+        }
+        break;
+      }
+      case 'split': {         // two powers staring each other down
+        const env = Math.sin(Math.PI * u);
+        top.push(`<rect x="-10" y="-10" width="510" height="1020" fill="${css(hsl(hue, 90, 45))}" fill-opacity="${n(0.38 * env)}"/><rect x="500" y="-10" width="510" height="1020" fill="${css(hsl(ev.hue2 ?? 210, 90, 50))}" fill-opacity="${n(0.38 * env)}"/><rect x="494" y="-10" width="12" height="1020" fill="#fff" fill-opacity="${n(0.8 * env)}"/>`);
+        break;
+      }
+      case 'tendrils': {      // dark whips lashing from the back
+        const c = jointOf(ai, 'chest', phase), env = Math.sin(Math.PI * Math.min(1, u * 1.2));
+        const dir = actors[ai].a.dir ?? 1;
+        for (let i = 0; i < 5; i++) {
+          const base = Math.PI + dir * (Math.PI / 2) * 0 - (0.5 + i * 0.5) * 1, len0 = (240 + i * 30) * env;
+          const ang = -Math.PI / 2 - dir * (0.5 + i * 0.32);
+          const pts = [];
+          for (let j = 0; j <= 12; j++) {
+            const q = j / 12, wave = Math.sin(phase * TAU * 3 + i * 1.7 + q * 5) * 34 * q;
+            pts.push(`${n(c.x + Math.cos(ang) * len0 * q - Math.sin(ang) * wave)},${n(c.y + Math.sin(ang) * len0 * q + Math.cos(ang) * wave)}`);
+          }
+          back.push(`<polyline points="${pts.join(' ')}" fill="none" stroke="#0b0714" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts.join(' ')}" fill="none" stroke="${css(hsl(hue, 100, 68))}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".8"/>`);
+        }
+        break;
+      }
+      case 'tunnel': {        // speed-streak tunnel bursting outward
+        const env = Math.sin(Math.PI * u);
+        for (let i = 0; i < 54; i++) {
+          const a = rnd(es, i) * TAU, r0 = 120 + ((phase * 5 + rnd(es, i + 3)) % 1) * 900, L = 120 + rnd(es, i + 6) * 260;
+          front.push(`<path d="M${n(at.x + Math.cos(a) * r0)} ${n(at.y + Math.sin(a) * r0)}L${n(at.x + Math.cos(a) * (r0 + L))} ${n(at.y + Math.sin(a) * (r0 + L))}" stroke="${i % 3 ? css(hsl(hue, 95, 70)) : '#ffffff'}" stroke-width="${n(2 + rnd(es, i + 9) * 6)}" stroke-linecap="round" stroke-opacity="${n(env * 0.85)}"/>`);
+        }
+        break;
+      }
+      case 'blackhole': {
+        const env = Math.sin(Math.PI * Math.min(1, u * 1.3)), c = { x: at.x + (ev.dx ?? 0), y: at.y + (ev.dy ?? -150) };
+        const r = 120 * env;
+        under.push(`<circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r * 1.5)}" fill="none" stroke="${css(hsl(hue, 90, 70))}" stroke-width="${n(18 * env)}" stroke-opacity=".35"/><ellipse cx="${n(c.x)}" cy="${n(c.y)}" rx="${n(r * 2.1)}" ry="${n(r * 0.3)}" fill="none" stroke="#fff" stroke-width="${n(5 * env)}" stroke-opacity=".8" transform="rotate(-18 ${n(c.x)} ${n(c.y)})"/><circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r)}" fill="#000" stroke="#fff" stroke-width="${n(6 * env)}"/>`);
+        break;
+      }
       case 'afterimage': break; // handled per actor below
       default: {
         // Reuse the single-character effect library for everything else.
