@@ -18,3 +18,9 @@
 - NaaNime-FlareResolve (22 tokens = 11 scenes x 2 editions): `art/stick.js`, `art/sceneRender.js`, `art/scenes.js`, `scripts/flare-resolve.js` (`npm run flare-resolve [-- --preview]`). Output `output/naanime-flareresolve/`. image=GIF, animation_url=MP4 (H.264 High, yuv420p, faststart), still_image=PNG. Symbol default NAAFR.
 - Characters are original (user's refs were licensed anime + Alan Becker crew; built original equivalents).
 - Waiting on: review notes, recipient address.
+
+## HD pipeline (Dec 2026)
+1. `python3 scripts/upscale.py anime6b.pth art.png art_x4.png` — Real-ESRGAN x4plus_anime_6B, pure NumPy (weights: github.com/xinntao/Real-ESRGAN releases v0.2.2.4).
+2. `python3 scripts/animate-art.py art_x4.png OUT --matte original.jpg --coord-height <orig h> --work-height 2600 --size 2160 --fps 60 --seconds 4 --eyes x,y x,y --hue H --gif-size 800 --gif-fps 15`
+   -> anim.mp4 (H.264 High@5.2, yuv420p, faststart = animation_url), anim.gif (wallet `image`), still.png.
+   Coordinates (eyes, coat band...) are given in original-art pixels; all effects scale with resolution.

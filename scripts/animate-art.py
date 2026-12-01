@@ -3,15 +3,20 @@
 
 The artwork itself is used as-is (no redraw), so the result looks exactly
 like the source art. On top of it:
-  - background removal (flood fill from the borders)
+  - background removal (flood fill from the borders, optionally from --matte)
   - wind: hair and coat flaps sway, stronger during the power-up
   - breathing bob, camera push-in and shake at the peak
   - power aura from the character's own silhouette, eye glow, embers
 
-usage: animate-art.py SRC OUTDIR --eyes x,y x,y --hue 0 [--size 1080] [--frames 96]
-       [--coat-band 310,550 --coat-top 560 --hair-bottom 130]
+Resolution independent: coordinates and amplitudes are given in a reference
+image space (--coord-height, the height of the original art) and scaled to the
+working art; screen-space sizes scale with the output size (tuned at 1080).
+
+usage: animate-art.py SRC OUTDIR --eyes x,y x,y --hue 205 [--size 2160] [--fps 60]
+       [--seconds 4] [--matte IMG] [--coord-height 1264] [--work-height 2600] [--workers 2]
 """
 import argparse, math, os, subprocess
+from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
@@ -21,52 +26,77 @@ ap.add_argument('src'); ap.add_argument('out')
 ap.add_argument('--eyes', nargs='+', default=['378,125', '424,118'])
 ap.add_argument('--hue', type=float, default=0)
 ap.add_argument('--size', type=int, default=1080)
-ap.add_argument('--frames', type=int, default=96)
 ap.add_argument('--fps', type=int, default=24)
+ap.add_argument('--seconds', type=float, default=4.0)
 ap.add_argument('--coat-band', default='310,550')
 ap.add_argument('--coat-top', type=float, default=560)
 ap.add_argument('--hair-bottom', type=float, default=130)
 ap.add_argument('--matte', default=None, help='cut out using this image (e.g. the unedited original)')
+ap.add_argument('--coord-height', type=float, default=None, help='height of the image the coordinates refer to')
+ap.add_argument('--work-height', type=int, default=None, help='resample the art to this height first')
+ap.add_argument('--workers', type=int, default=2)
+ap.add_argument('--crf', type=int, default=16)
+ap.add_argument('--gif-size', type=int, default=720)
+ap.add_argument('--gif-fps', type=int, default=12)
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
+NF = int(round(a.fps * a.seconds))
 
 def hsv(h, s, v):
     import colorsys
     r, g, b = colorsys.hsv_to_rgb((h % 360) / 360, s, v)
     return np.array([r, g, b], np.float32)
 
-# ---------------------------------------------------------------- cut-out
+# ---------------------------------------------------------------- load + cut-out
 src = Image.open(a.src).convert('RGB')
+key = Image.open(a.matte).convert('RGB') if a.matte else src.copy()
+if key.size != src.size:
+    key = key.resize(src.size, Image.LANCZOS)
+coord_h = a.coord_height or src.size[1]
+if a.work_height and a.work_height != src.size[1]:
+    f = a.work_height / src.size[1]
+    nsz = (round(src.size[0] * f), a.work_height)
+    src, key = src.resize(nsz, Image.LANCZOS), key.resize(nsz, Image.LANCZOS)
 W, H = src.size
-key = (Image.open(a.matte).convert('RGB') if a.matte else src).copy()
+k = H / coord_h                          # reference-space px -> working px
+kS = a.size / 1080                       # tuned-at-1080 screen px -> output px
+
+key = key.copy()
 for p in [(0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1), (W // 2, 0), (W // 2, H - 1), (0, H // 2), (W - 1, H // 2)]:
     if sum(key.getpixel(p)) > 600:
         ImageDraw.floodfill(key, p, (255, 0, 255), thresh=38)
-k = np.asarray(key).astype(np.int16)
-bgmask = (k[..., 0] == 255) & (k[..., 1] == 0) & (k[..., 2] == 255)
-alpha = (~bgmask).astype(np.float32)
-alpha = ndimage.binary_opening(alpha > 0.5, iterations=1).astype(np.float32)
-alpha = ndimage.gaussian_filter(alpha, 0.8)                 # feathered edge
+kk = np.asarray(key).astype(np.int16)
+bgmask = (kk[..., 0] == 255) & (kk[..., 1] == 0) & (kk[..., 2] == 255)
+alpha = ndimage.binary_opening(~bgmask, iterations=max(1, round(k))).astype(np.float32)
+alpha = ndimage.gaussian_filter(alpha, 0.8 * k)
 rgb = np.asarray(src).astype(np.float32) / 255
-# De-fringe: pull edge pixels toward the inner colour so no white halo remains.
-inner = ndimage.grey_erosion(rgb, size=(3, 3, 1))
+inner = ndimage.grey_erosion(rgb, size=(max(3, round(3 * k)) | 1, max(3, round(3 * k)) | 1, 1))
 edge = ((alpha > 0.02) & (alpha < 0.98))[..., None]
 rgb = np.where(edge, np.minimum(rgb, inner + 0.08), rgb)
-art = np.dstack([rgb, alpha])
+art = np.dstack([rgb, alpha]).astype(np.float32)
+# Transparent margin so the aura can extend beyond the art's own canvas.
+W0, H0 = W, H
+PT, PX = round(0.14 * H0), round(0.2 * W0)
+art = np.pad(art, ((PT, 0), (PX, PX), (0, 0)))
+alpha = art[..., 3]
+H, W = art.shape[:2]
 
 # ---------------------------------------------------------------- warp fields
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-ss = lambda e0, e1, x: np.clip((x - e0) / (e1 - e0), 0, 1) ** 2 * (3 - 2 * np.clip((x - e0) / (e1 - e0), 0, 1))
-b0, b1 = map(float, a.coat_band.split(','))
-outside = np.maximum(ss(b0 + 10, b0 - 40, xx), ss(b1 - 10, b1 + 40, xx))
-coatW = ss(a.coat_top, a.coat_top + 380, yy) * outside            # coat flaps outside the legs
-hairW = ss(a.hair_bottom, 10, yy)                                  # hair above the brow line
-torsoW = ss(H * 0.85, H * 0.15, yy)                                # breathing lift fades to the feet
+yy -= PT; xx -= PX                        # field coordinates stay in unpadded art space
+def ss(e0, e1, x):
+    u = np.clip((x - e0) / (e1 - e0), 0, 1); return u * u * (3 - 2 * u)
+b0, b1 = (float(v) * k for v in a.coat_band.split(','))
+outside = np.maximum(ss(b0 + 10 * k, b0 - 40 * k, xx), ss(b1 - 10 * k, b1 + 40 * k, xx))
+coatW = (ss(a.coat_top * k, (a.coat_top + 380) * k, yy) * outside).astype(np.float32)
+hairW = ss(a.hair_bottom * k, 10 * k, yy).astype(np.float32)
+torsoW = ss(H0 * 0.85, H0 * 0.15, yy).astype(np.float32)
 
-sil = alpha > 0.5
-sil_dist = ndimage.distance_transform_edt(~sil)
+# Aura works on a half-resolution grid (it is blurred anyway).
+AH, AW = (H + 1) // 2, (W + 1) // 2
+sil_dist_half = ndimage.distance_transform_edt(~(alpha[::2, ::2] > 0.5)).astype(np.float32) * 2
+ayy, axx = np.mgrid[0:AH, 0:AW].astype(np.float32)
 
-# ---------------------------------------------------------------- power curve
 def power(t):
     """0 calm -> 1 full power. Ramp 0.25-0.45, hold, release 0.85-1."""
     if t < 0.25: return 0.0
@@ -77,71 +107,72 @@ def power(t):
 rng = np.random.default_rng(7)
 N_EMB = 90
 emb = np.c_[rng.uniform(-0.15, 1.15, N_EMB), rng.uniform(0, 1, N_EMB), rng.uniform(0.6, 1.6, N_EMB), rng.uniform(2, 7, N_EMB), rng.uniform(0, 1, N_EMB)]
-noise = ndimage.gaussian_filter(rng.normal(size=(H // 4 * 2, W // 4)), (14, 1.6))  # tall streaks = flame tongues
-noise = (noise - noise.min()) / (noise.max() - noise.min())
+noise = ndimage.gaussian_filter(rng.normal(size=(316 * 2, 212)), (14, 1.6))   # tall streaks = flame tongues
+noise = ((noise - noise.min()) / (noise.max() - noise.min())).astype(np.float32)
 
 col = hsv(a.hue, 0.95, 1.0)
 col_dark = hsv(a.hue, 1.0, 0.35)
+hot = hsv(a.hue + 38, 0.55, 1.0)
 S = a.size
-fig_h = S * 0.9
-scale = fig_h / H
-ox = (S - W * scale) / 2
-oy = S * 0.975 - H * scale
-eyes = [tuple(map(float, e.split(','))) for e in a.eyes]
+scale = S * 0.9 / H0
+ox = (S - W0 * scale) / 2
+oy = S * 0.975 - H0 * scale
+eyes = [tuple(float(v) * k for v in e.split(',')) for e in a.eyes]
 
 yS, xS = np.mgrid[0:S, 0:S].astype(np.float32)
 bg_r = np.hypot((xS - S / 2) / S, (yS - S * 0.48) / S)
+vignette = np.clip(1.15 - bg_r * 0.6, 0, 1)[..., None]
+base0 = np.clip(0.11 - bg_r * 0.09, 0.02, 1)[..., None] * np.array([1.0, 0.92, 0.95], np.float32)
+floor = np.clip((yS - S * 0.9) / (S * 0.1), 0, 1)[..., None]
+base0 = base0 * (1 - floor * 0.35) + floor * 0.35 * np.array([0.08, 0.06, 0.06], np.float32)
+glow_field = np.clip(0.7 - bg_r, 0, 1)[..., None]
 
-def frame(t):
+def blur_big(img, sigma):
+    """Gaussian blur via a 4x-downsampled pass (large sigmas at 4K)."""
+    sm = ndimage.zoom(img, 0.25, order=1)
+    sm = ndimage.gaussian_filter(sm, sigma / 4)
+    return ndimage.zoom(sm, (img.shape[0] / sm.shape[0], img.shape[1] / sm.shape[1]), order=1)[:img.shape[0], :img.shape[1]]
+
+def frame(i):
+    t = i / NF
     P = power(t)
     TAU = 2 * math.pi
-    # --- warp the art (backward map: sample source at x - dx)
-    wind = (0.35 + 1.0 * P)
-    dx = coatW * (math.sin(TAU * t * 2) * 7 + math.sin(TAU * t * 5 + 1.3) * 3 * P - 6 * P) * wind \
-        + hairW * (math.sin(TAU * t * 3 + 0.4) * 2.2 - 3.5 * P) * wind
-    dy = torsoW * (math.sin(TAU * t * 2) * 1.6 - 3 * P) + coatW * (-4 * P) * np.abs(np.sin(TAU * t * 4 + xx / 60))
-    coords = [yy - dy, xx - dx]
+    wind = 0.35 + 1.0 * P
+    dx = (coatW * (math.sin(TAU * t * 2) * 7 + math.sin(TAU * t * 5 + 1.3) * 3 * P - 6 * P) * wind
+          + hairW * (math.sin(TAU * t * 3 + 0.4) * 2.2 - 3.5 * P) * wind) * k
+    dy = (torsoW * (math.sin(TAU * t * 2) * 1.6 - 3 * P) + coatW * (-4 * P) * np.abs(np.sin(TAU * t * 4 + xx / (60 * k)))) * k
+    coords = [yy + PT - dy, xx + PX - dx]
     warped = np.dstack([ndimage.map_coordinates(art[..., c], coords, order=1, mode='constant') for c in range(4)])
-    al = warped[..., 3]
 
-    # --- background (stage): dark radial + floor band
-    base = np.clip(0.11 - bg_r * 0.09, 0.02, 1)[..., None] * np.array([1.0, 0.92, 0.95], np.float32)
-    base = base + (col_dark * 0.55 * P)[None, None, :] * np.clip(0.7 - bg_r, 0, 1)[..., None]
-    floor = np.clip((yS - S * 0.9) / (S * 0.1), 0, 1)[..., None]
-    base = base * (1 - floor * 0.35) + floor * 0.35 * np.array([0.08, 0.06, 0.06])
-    canvas = base.copy()
+    canvas = base0 + (col_dark * 0.55 * P)[None, None, :] * glow_field
 
-    # --- camera: slight push-in with power, shake at the surge
     zoom = 1.0 + 0.22 * P
-    shake = (math.sin(t * 977) * 6, math.cos(t * 613) * 4) if 0.43 < t < 0.52 else (0, 0)
+    shake = (math.sin(t * 977) * 6 * kS, math.cos(t * 613) * 4 * kS) if 0.43 < t < 0.52 else (0, 0)
     sc = scale * zoom
-    cx0 = ox - (W * sc - W * scale) / 2 + shake[0]
-    cy0 = oy - (H * sc - H * scale) * 0.12 + shake[1]
+    cx0 = ox - (W0 * sc - W0 * scale) / 2 + shake[0] - PX * sc
+    cy0 = oy - (H0 * sc - H0 * scale) * 0.12 + shake[1] - PT * sc
 
-    def place(img):  # img HxWxC float -> SxSxC
-        im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)) if img.ndim == 3 and img.shape[2] in (3, 4) else Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
+    def place(img, mode=None):
+        im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
         im = im.resize((round(W * sc), round(H * sc)), Image.LANCZOS)
         outi = Image.new(im.mode, (S, S))
         outi.paste(im, (round(cx0), round(cy0)))
         return np.asarray(outi).astype(np.float32) / 255
 
-    # --- aura: dilated silhouette x rising noise
     if P > 0.01:
-        d = ndimage.distance_transform_edt(~(al > 0.5))
+        # Distance from the (warped) silhouette, on the half-res grid.
+        d = ndimage.map_coordinates(sil_dist_half, [ayy - dy[::2, ::2] / 2, axx - dx[::2, ::2] / 2], order=1, mode='nearest')
         rise = (t * 3.0) % 1.0
         nz = ndimage.shift(noise, (-rise * noise.shape[0], 0), order=1, mode='wrap')
-        nz = ndimage.zoom(nz, (H / nz.shape[0], W / nz.shape[1]), order=3)[:H, :W]
-        nz = np.clip(nz, 0, 1)
-        reach = 16 + 40 * P
-        up = np.clip(1.25 - yy / H, 0.4, 1.25)                     # flames reach further above
+        nz = np.clip(ndimage.zoom(nz, (AH / nz.shape[0], AW / nz.shape[1]), order=3)[:AH, :AW], 0, 1)
+        reach = (24 + 64 * P) * k
+        up = np.clip(1.25 - (ayy * 2 - PT) / H0, 0.4, 1.25)
         flame = np.clip(1 - d / (reach * up * (0.15 + 1.6 * nz ** 2)), 0, 1) * (d > 0)
-        flame = ndimage.gaussian_filter(flame, 2.5) * P
+        flame = ndimage.gaussian_filter(flame, 1.25 * k) * P
         fl = place(flame)
-        hot = hsv(a.hue + 38, 0.55, 1.0)
         canvas = canvas + fl[..., None] * col[None, None, :] * 1.05 + (fl ** 3)[..., None] * hot[None, None, :] * 0.9
-        canvas = canvas + ndimage.gaussian_filter(fl, 22)[..., None] * col[None, None, :] * 0.45
+        canvas = canvas + blur_big(fl, 22 * kS)[..., None] * col[None, None, :] * 0.45
 
-    # --- embers
     ov = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     dr = ImageDraw.Draw(ov)
     for ex0, ey0, spd, sz, ph in emb:
@@ -150,51 +181,52 @@ def frame(t):
         X, Y = x * S, y * S
         a_ = int(255 * (0.25 + 0.75 * P) * (0.4 + 0.6 * abs(math.sin(TAU * (t * 3 + ph)))))
         c = (np.clip(col * 255 + 60 * ph, 0, 255)).astype(int)
-        s_ = sz * (0.7 + 0.6 * P) * S / 1080
+        s_ = sz * (0.7 + 0.6 * P) * kS
         dr.polygon([(X, Y - s_), (X + s_ * 0.6, Y), (X, Y + s_), (X - s_ * 0.6, Y)], fill=(int(c[0]), int(c[1]), int(c[2]), a_))
-    ov = ov.filter(ImageFilter.GaussianBlur(0.6))
+    ov = ov.filter(ImageFilter.GaussianBlur(0.6 * kS))
     o = np.asarray(ov).astype(np.float32) / 255
     canvas = canvas * (1 - o[..., 3:4]) + o[..., :3] * o[..., 3:4]
 
-    # --- figure (alpha over)
     fig = place(warped)
     fa = fig[..., 3:4]
     figrgb = fig[..., :3]
-    if P > 0.01:  # rim light from the aura
-        rim = np.clip(ndimage.gaussian_filter(fa[..., 0], 2) - ndimage.grey_erosion(fa[..., 0], size=(7, 7)), 0, 1)
+    if P > 0.01:
+        rim = np.clip(ndimage.gaussian_filter(fa[..., 0], 2 * kS) - ndimage.grey_erosion(fa[..., 0], size=(round(7 * kS) | 1,) * 2), 0, 1)
         figrgb = figrgb + rim[..., None] * col[None, None, :] * 0.9 * P
     canvas = canvas * (1 - fa) + figrgb * fa
 
-    # --- eye glow
-    glow = np.zeros((S, S), np.float32)
+    # Eye glow, computed in a local window around each eye.
+    R = int(140 * kS)
     for ex, ey in eyes:
-        exs = cx0 + (ex - float(np.mean(dx[int(ey), int(ex)] if False else 0))) * sc
-        eys = cy0 + ey * sc
-        r = np.hypot(xS - exs, yS - eys)
-        glow += np.exp(-(r / (2.5 + 3.5 * P)) ** 2) * (0.5 + 1.2 * P) + np.exp(-(r / (8 + 10 * P)) ** 2) * 0.22 * P
-        if P > 0.5:  # light streak trailing from the eye
-            streak = np.exp(-((yS - eys) / 1.6) ** 2) * np.clip(1 - (exs - xS) / (110 * P), 0, 1) * (xS < exs) * (xS > exs - 110 * P)
-            glow += streak * 0.8 * (P - 0.5) * 2
-    canvas = canvas + glow[..., None] * col[None, None, :]
+        exs, eys = cx0 + (ex + PX) * sc, cy0 + (ey + PT) * sc
+        x0, x1 = max(0, int(exs) - R), min(S, int(exs) + R)
+        y0, y1 = max(0, int(eys) - R // 3), min(S, int(eys) + R // 3)
+        X, Y = xS[y0:y1, x0:x1], yS[y0:y1, x0:x1]
+        r = np.hypot(X - exs, Y - eys)
+        g = np.exp(-(r / ((2.5 + 3.5 * P) * kS)) ** 2) * (0.5 + 1.2 * P) + np.exp(-(r / ((8 + 10 * P) * kS)) ** 2) * 0.22 * P
+        if P > 0.5:
+            L = 110 * P * kS
+            g = g + np.exp(-((Y - eys) / (1.6 * kS)) ** 2) * np.clip(1 - (exs - X) / L, 0, 1) * (X < exs) * (X > exs - L) * 0.8 * (P - 0.5) * 2
+        canvas[y0:y1, x0:x1] += g[..., None] * col[None, None, :]
 
-    # --- flash at the surge
     if 0.448 < t < 0.462:
         canvas = canvas + (1 - abs(t - 0.455) / 0.007) * 0.35
-    # vignette
-    canvas = canvas * np.clip(1.15 - bg_r * 0.6, 0, 1)[..., None]
-    return Image.fromarray((np.clip(canvas, 0, 1) * 255).astype(np.uint8))
-
-frames = []
-for i in range(a.frames):
-    im = frame(i / a.frames)
-    im.save(f'{a.out}/f{i:03d}.png')
-    if i == int(a.frames * 0.62):
+    canvas = canvas * vignette
+    im = Image.fromarray((np.clip(canvas, 0, 1) * 255 + 0.5).astype(np.uint8))
+    im.save(f'{a.out}/f{i:04d}.png')
+    if i == int(NF * 0.62):
         im.save(f'{a.out}/still.png')
-    print(f'frame {i + 1}/{a.frames}', end='\r', flush=True)
-print()
-subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', str(a.fps), '-i', f'{a.out}/f%03d.png', '-c:v', 'libx264', '-crf', '17',
-                '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f'{a.out}/anim.mp4'], check=True)
-pal = f'{a.out}/pal.png'
-subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', str(a.fps), '-i', f'{a.out}/f%03d.png', '-vf', 'fps=12,scale=720:-1:flags=lanczos,palettegen=stats_mode=full', pal], check=True)
-subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', str(a.fps), '-i', f'{a.out}/f%03d.png', '-i', pal, '-lavfi', 'fps=12,scale=720:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=sierra2_4a', '-loop', '0', f'{a.out}/anim.gif'], check=True)
-print('done', a.out)
+    return i
+
+if __name__ == '__main__':
+    with Pool(a.workers) as pool:
+        for n, _ in enumerate(pool.imap_unordered(frame, range(NF)), 1):
+            print(f'frame {n}/{NF}', flush=True)
+    level = '5.2' if S > 1920 and a.fps > 30 else ('5.1' if S > 1920 else '4.2')
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', str(a.fps), '-i', f'{a.out}/f%04d.png', '-c:v', 'libx264', '-crf', str(a.crf),
+                    '-preset', 'slow', '-profile:v', 'high', '-level:v', level, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f'{a.out}/anim.mp4'], check=True)
+    pal = f'{a.out}/pal.png'
+    vf = f'fps={a.gif_fps},scale={a.gif_size}:-1:flags=lanczos'
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', str(a.fps), '-i', f'{a.out}/f%04d.png', '-vf', f'{vf},palettegen=stats_mode=full', pal], check=True)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', str(a.fps), '-i', f'{a.out}/f%04d.png', '-i', pal, '-lavfi', f'{vf}[x];[x][1:v]paletteuse=dither=sierra2_4a', '-loop', '0', f'{a.out}/anim.gif'], check=True)
+    print('done', a.out)

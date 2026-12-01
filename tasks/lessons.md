@@ -9,3 +9,6 @@
 7. **resvg 2.6 aborts the process (not a catchable error)** on empty filtered/opacity groups and off-canvas leaves with `opacity`. Always rasterise through `sanitizeSvg`; stress-test every frame of every scene before long renders.
 8. **Never key a still on a flash frame.** Thumbnails at impact/flash moments read washed out — pick the beat just before.
 9. **Names can leak IP even when the guard passes** (surnames, technique titles like "Upper Moon"). Review generated names by hand.
+
+- Raster animation at 4K: never recompute distance transforms per frame at full res; precompute the silhouette distance field once (half res) and warp it with the same displacement as the art. Pad the cut-out canvas or the aura gets clipped flat at the art's border.
+- No torch available: Real-ESRGAN anime_6B runs in pure NumPy (scripts/upscale.py, im2col + BLAS, tiled) ~20 min for 848x1264 -> x4 on 2 cores.

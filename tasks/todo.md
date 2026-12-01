@@ -15,3 +15,9 @@
 
 ## Review
 - Root cause of "not visible in wallet": published metadata pointing at localhost (Coston2 genesis v1) and at a force-overwritten branch (Flare genesis).
+
+## HD upgrade — Kurogane Rai v2
+- [x] scripts/upscale.py: NumPy Real-ESRGAN anime_6B x4 (848x1264 -> 3392x5056)
+- [x] animate-art.py: resolution-independent, precomputed distance field, padded canvas, multiprocess, H.264 level auto
+- [x] Render 2160x2160 @ 60fps, 4s loop; wallet GIF 800px @ 15fps; 4096 still
+- [ ] Apply the same pipeline to the remaining fighters once their art is provided
