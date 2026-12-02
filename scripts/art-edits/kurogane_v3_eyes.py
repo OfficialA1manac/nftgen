@@ -15,7 +15,9 @@ from scipy import ndimage
 src, dst = sys.argv[1:3]
 im = np.asarray(Image.open(src).convert('RGB')).astype(np.float32) / 255
 SS = 4
-EYES = [  # centre (x4 px), iris radius, star rotation (rad)
+# optional: --eye x,y,R,rot (pixels of IN) repeated; default = Kurogane Rai v3 x4 art
+EYES = [((float(a.split(',')[0]), float(a.split(',')[1])), float(a.split(',')[2]), float(a.split(',')[3]))
+        for a in sys.argv[3:] if a.count(',') == 3] or [
     ((1508.0, 501.0), 23.5, 0.0),
     ((1692.5, 472.0), 23.0, -0.06),
 ]
@@ -44,13 +46,17 @@ for (cx, cy), R, rot in EYES:
     patch = im[y0:y0 + 2 * n, x0:x0 + 2 * n]
     r_, g_, b_ = patch[..., 0], patch[..., 1], patch[..., 2]
     lum = patch.mean(2)
-    # eye opening = not skin (blue >= red) and not dark lid/lash line; take the blob at the centre
-    open_ = (b_ >= r_ - 0.02) | ((lum < 0.45) & (np.hypot(*(np.mgrid[0:2 * n, 0:2 * n] - n)) < R * 0.9))
-    lab, _ = ndimage.label(open_)
-    opening = lab == lab[n, n]
-    opening = ndimage.binary_fill_holes(ndimage.binary_closing(opening, iterations=2))
-    lid = (lum < 0.28) & ~ndimage.binary_erosion(opening, iterations=3)   # keep lid/lash lines on top
-    opening &= ~lid
+    # eye opening = the light, neutral/bluish region (sclera + iris) enclosed by the dark lid lines,
+    # taken as the connected blob at the centre. Pale skin is warm (red > blue) so it is excluded.
+    neutral = (lum > 0.55) & (r_ - b_ < 0.035)
+    bluish = (b_ - r_ > 0.08)
+    cand = neutral | bluish
+    lab, _ = ndimage.label(cand & ~(lum < 0.45))
+    yy_, xx_ = np.mgrid[0:2 * n, 0:2 * n]
+    near = np.hypot(yy_ - n, xx_ - n) < R * 0.5
+    ids = np.unique(lab[near & (lab > 0)])
+    opening = np.isin(lab, ids) & (np.hypot(yy_ - n, xx_ - n) < R * 1.45)
+    opening = ndimage.binary_fill_holes(ndimage.binary_closing(opening, iterations=2)) & ~((lum < 0.4) & (b_ - r_ < 0.1))
     cov_open = ndimage.gaussian_filter(opening.astype(np.float32), 0.7)
 
     # supersampled coordinates (patch px, centred)

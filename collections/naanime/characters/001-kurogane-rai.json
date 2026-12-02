@@ -217,22 +217,17 @@
     }
   },
   "render": {
-    "art": "art-edits/kurogane_v3_bandana.py on Real-ESRGAN x4 of the v2 edit",
-    "matte": "matte_v3.png",
-    "flutter": "matte_v3_flutter.png",
-    "eyes": [
-      "377,125",
-      "423,118"
+    "source": "collections/naanime/art/001-kurogane-rai-source.jpg (single generated image; crop x140-372)",
+    "steps": [
+      "upscale.py x4 -> half -> upscale.py x4 (net x8)",
+      "art-edits/kurogane_v3_eyes.py IN OUT 846,635,21.5,0 1036,633,21.5,0",
+      "make-matte.py --gap 7 --bg-seed 930,3600 --floor 0.92",
+      "make-flutter.py --rect 1150,600,1320,880 --knot 1175,600 --coord-height 1638.4"
     ],
-    "hue": 205,
-    "coord_height": 1264,
-    "idle": 0.2,
-    "eyes_edit": "art-edits/kurogane_v3_eyes.py",
-    "frame_scale": 1.6,
-    "frame_top": 0.08,
-    "iris_r": 5.85,
-    "bangs_edit": "art-edits/kurogane_v3_bangs.py (after eyes)",
-    "fringe_edit": "art-edits/kurogane_v4_fringe.py (after bangs) -> final art"
+    "args": "--matte /tmp/rai5/matte.png --flutter /tmp/rai5/flutter.png --eyes 338.6,253.4 414.4,253.1 --iris-r 8.6 --hue 205 --coord-height 1638.4 --coat-band 272,480 --coat-top 800 --hair-bottom 217 --idle 0.2 --frame-scale 1.6 --frame-top 0.0",
+    "export": "--tex-scale 2.5",
+    "video": "--size 2160 --fps 60 --seconds 4 --work-height 4096",
+    "gif": "800px 20fps sierra2_4a diff"
   },
   "rarity": "Mythic",
   "origin": true,

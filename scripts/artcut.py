@@ -32,6 +32,10 @@ def cutout(src_path, matte_path=None, work_height=None, coord_height=None, sharp
             ImageDraw.floodfill(key, p, (255, 0, 255), thresh=38)
     kk = np.asarray(key).astype(np.int16)
     bgmask = (kk[..., 0] == 255) & (kk[..., 1] == 0) & (kk[..., 2] == 255)
+    if matte_path:
+        mk = np.asarray(Image.open(matte_path).convert('L').resize(src.size, Image.BILINEAR))
+        if np.mean((mk > 20) & (mk < 235)) < 0.02:
+            bgmask = mk > 127          # binary matte (make-matte.py): white = background, used as-is
     rgb = np.asarray(src).astype(np.float32) / 255
     if matte_path:
         # The matte is coarse (traced at its own, lower resolution). Snap the edge to the
@@ -46,7 +50,7 @@ def cutout(src_path, matte_path=None, work_height=None, coord_height=None, sharp
         grow = ~outer | (outer & ~inner_fg & whiteish)
         lab, _ = ndimage.label(grow)
         keep = np.unique(lab[~outer]); keep = keep[keep > 0]
-        bgmask = np.isin(lab, keep)
+        bgmask = bgmask | np.isin(lab, keep)          # snapping only ever removes character pixels, never adds
     alpha = ndimage.binary_opening(~bgmask, iterations=max(1, round(k * 0.5))).astype(np.float32)
     alpha = ndimage.gaussian_filter(alpha, 0.65)          # ~1 px anti-aliasing, not a blur
     inner = ndimage.grey_erosion(rgb, size=(3, 3, 1))

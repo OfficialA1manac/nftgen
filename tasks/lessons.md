@@ -23,3 +23,6 @@
 - After a hair recolour, check the bangs at x4 for leftover original strands (dark tips, skin-coloured tips) — inpaint strands with skin, convert strand clusters to hair; never repaint whole zones flat.
 - Verify hair recolours with a leftover map: original hair mask (from the unedited art) AND current-dark, below the accessory. Only brows/lids/lineart may remain red.
 - When recoloured hair keeps showing torn edges, stop patching pixels: clear the area to skin and redraw the fringe as clean vector locks (wide, overlapping, roots inside the hair mass, outline suppressed at the roots).
+- Layered edits on a low-res source always show seams. Start every character from ONE coherent generated image; only allowed edit is the eye repaint (contained to the eye opening).
+- White hair/shirt on a white background: never plain flood fill. make-matte.py closes outline gaps, seeds enclosed background (leg gap), cuts floor shadow; binary mattes are used as-is and edge snapping may only REMOVE pixels.
+- QA before delivery: full-size crops of head, hands, coat edges, feet + phone idle/powered screenshots; count stray pixels (rim check) rather than eyeballing.
