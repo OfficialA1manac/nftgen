@@ -31,12 +31,14 @@
     "source": "collections/naanime/art/002-amane-sora-source.jpg (1024x1024 generated image)",
     "steps": [
       "upscale.py x4 (full image)",
-      "split-props.py x4.png OUT --scale 4 --seeds 512,180 512,350 512,470 470,800 560,800  (matte + 37 rock sprites)",
-      "crop character (360,95)-(664,1000) of the original, x4"
+      "split-props.py x4.png OUT --scale 4 --seeds 512,180 512,350 512,470 470,800 560,800  (37 rock sprites)",
+      "crop character (360,95)-(664,1000) of the x4 image, halve, upscale.py x4 again (net x8, 2432x7240)",
+      "split-props.py x8_crop.png OUT --scale 8 --seeds 152,85 152,255 152,375 110,705 200,705 --below 375 (matte), drop orange bits below the thighs",
+      "ink-lines.py x8_crop.png x8_ink.png --radius 6 --amount 0.9"
     ],
     "args": "--eyes 226.8,203.4 307.8,199.8 --iris-r 9 --hue 45 --coord-height 1629 --coat-band 0,9999 --coat-top 99999 --hair-bottom 162 --idle 0.2 --double teleport --tp-hue 30 --rocks-ref-scale 1.8 --rocks-size 0.8 --aura 0.6 --eye-glow 0 --pupil spiral --pupil-hue 50",
-    "export": "--rocks <split dir> --tex-scale 2.2",
+    "export": "--rocks <x4 split dir> --tex-scale 2.5 --quality 94",
     "video": "node scripts/capture-video.mjs PAGE OUT --size 2160 --fps 60 --seconds 8 --taps 1.0:single,3.4:double,6.3:single --still 2.9:4096",
-    "gif": "640px 15fps sierra2_4a diff, 8s"
+    "gif": "capture-video.mjs --size 1600 --fps 15 --seconds 5.6 --taps 0.4:single,2.0:double,4.3:single -> 800px sierra2_4a diff"
   }
 }
