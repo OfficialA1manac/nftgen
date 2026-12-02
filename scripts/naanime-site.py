@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build the public NaaNime website around a release folder (made by naanime-release.py --copy-media).
 
-usage: naanime-site.py OUT --site https://officiala1manac.github.io/nftgen/ [--launch apps/launch/dist/index.html]
+usage: naanime-site.py OUT --collection ../naanime --site https://officiala1manac.github.io/naanime/
 
 Adds to OUT:
   index.html                     collection page (searchable: title/description/OpenGraph/JSON-LD)
   characters/<NNN>-<slug>.html   one page per released character (lore, abilities, stats, live artwork, tokens)
-  launch/index.html              the wallet-connect launch page (deploy + release, signed by the founder wallet)
+  launch/index.html              (built by apps/launch/build.mjs) marked noindex
   sitemap.xml, robots.txt, .nojekyll
 Every token's external_url points at its character page.
 """
@@ -16,12 +16,21 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 ap = argparse.ArgumentParser()
 ap.add_argument('out')
 ap.add_argument('--site', required=True)
-ap.add_argument('--launch', default=os.path.join(ROOT, 'apps/launch/dist/index.html'))
+ap.add_argument('--collection', required=True)
+ap.add_argument('--launch', default=None, help='launch page to copy in (default: keep OUT/launch/index.html from apps/launch/build.mjs)')
 a = ap.parse_args()
+
+def outside_generator(path, what):
+    """The generator never writes collection data into its own repo (keeps tool and NFTs separate)."""
+    p, g = os.path.realpath(path), os.path.realpath(ROOT)
+    if p == g or p.startswith(g + os.sep):
+        raise SystemExit(f'{what} {path} is inside the generator repo; point it at the collection repo (e.g. ../naanime)')
+outside_generator(a.out, 'OUT')
+COL = a.collection
 SITE = a.site.rstrip('/') + '/'
 E = html.escape
 
-rel = json.load(open(os.path.join(ROOT, 'collections/naanime/release.json')))
+rel = json.load(open(os.path.join(COL, 'release.json')))
 C = rel['collection']; PER = C['editionsPerCharacter']
 coll = json.load(open(os.path.join(a.out, 'collection.json')))
 founder = coll['creator']
@@ -75,8 +84,8 @@ def contract_html():
 urls, cards = [], []
 for r in rel['releases']:
     stem = f"{r['number']:03d}-{r['slug']}"
-    ch = json.load(open(os.path.join(ROOT, f'collections/naanime/characters/{stem}.json')))
-    lore_md = open(os.path.join(ROOT, f'collections/naanime/characters/{stem}.lore.md')).read()
+    ch = json.load(open(os.path.join(COL, f'characters/{stem}.json')))
+    lore_md = open(os.path.join(COL, f'characters/{stem}.lore.md')).read()
     lore_html = markdown.markdown(lore_md, extensions=['tables'])
     tids = [(r['number'] - 1) * PER + e for e in range(1, PER + 1)]
     nick = ch['title']
@@ -95,7 +104,7 @@ for r in rel['releases']:
 <div><p>{E(ch['lore'])}</p><h2>Abilities</h2><table>{abil}</table></div></div>
 <h2>Stats</h2><table>{stats}</table>
 <h2>Tokens</h2><table>{toks}</table><p class=sub>Contract: {contract_html()}</p>
-<h2>Full lore</h2><div class=lore>{lore_html}</div>
+<h2 id=full-lore>Full lore</h2><div class=lore>{lore_html}</div>
 <h2>Media</h2><p>{media}</p>"""
     ld = {'@context': 'https://schema.org', '@type': 'CreativeWork', 'name': f"{nick} ({ch['name']})", 'alternateName': ch['aliases'] + [ch['name']],
           'description': ch['lore'], 'image': img, 'url': SITE + f'characters/{stem}.html', 'isPartOf': {'@type': 'CreativeWorkSeries', 'name': 'NaaNime', 'url': SITE},
@@ -119,10 +128,13 @@ ld = {'@context': 'https://schema.org', '@type': 'CreativeWorkSeries', 'name': '
       'creator': {'@type': 'Person', 'name': 'Elijah Webb', 'identifier': founder}, 'keywords': 'NaaNime, NFT, Flare, anime, interactive NFT, collectible'}
 urls.insert(0, page('index.html', 'NaaNime — 100 interactive anime characters on Flare', desc, SITE + 'media/banner.png', body, ld))
 
-if os.path.exists(a.launch):
-    os.makedirs(os.path.join(a.out, 'launch'), exist_ok=True)
-    s = open(a.launch).read().replace('<head>', '<head><meta name="robots" content="noindex">', 1)
-    open(os.path.join(a.out, 'launch/index.html'), 'w').write(s)
+lp = os.path.join(a.out, 'launch/index.html')
+if a.launch:
+    os.makedirs(os.path.dirname(lp), exist_ok=True); shutil.copy2(a.launch, lp)
+if os.path.exists(lp):
+    t = open(lp).read()
+    if 'noindex' not in t:
+        open(lp, 'w').write(t.replace('<head>', '<head><meta name="robots" content="noindex">', 1))
 urls = [u.replace('index.html', '') for u in urls]
 open(os.path.join(a.out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')

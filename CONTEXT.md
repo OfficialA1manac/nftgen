@@ -33,9 +33,8 @@ push-in, full aura) and holds; tap again = power down. `?p=1` starts powered. Sa
 Metadata plan: animation_url = .html (text/html), image = idle->surge GIF, properties.files keeps the MP4.
 Marketplaces that don't run HTML fall back to the GIF/MP4 (no tap).
 
-## NaaNime publishing (Dec 2026)
-- Token name = nickname + edition: "The Fool (1/3)", "The Wonderer (1/3)". Character name lives in `Character` trait, description, lore, site.
-- Founder/creator/royalty receiver: 0x78993B71051de91C2D2595BC3475F07748927dc0. Royalty 700 bps. Launch page blocks deploy from any other wallet.
-- Hosting: GitHub Pages from orphan branch `gh-pages` → https://officiala1manac.github.io/nftgen/ (metadata/<id>.json, collection.json, media/, characters/, launch/). Free, CORS *, Range, indexed (sitemap.xml).
-- Build: `naanime-release.py OUT --creator <founder> --media <media> --media-base <site>media/ --external-url <site> --copy-media` then `naanime-site.py OUT --site <site>`; test with `verify-nft.mjs --production --map <site>=http://127.0.0.1:8080/`.
-- After deploy: set `collection.contract {chainId,address,explorer}` in release.json and rebuild the site so pages link the contract.
+## NaaNime collection → separate repo (Dec 2026)
+- All NaaNime collection data (release.json, characters, art, backtest, published site/metadata/media) lives in **OfficialA1manac/naanime**, not here.
+- This repo is the generator only. `naanime-release.py` / `naanime-site.py` / `apps/launch/build.mjs` require `--collection ../naanime`; the Python builders refuse an OUT inside this repo. `collections/` is gitignored.
+- nftgen gh-pages branch removed; site is https://officiala1manac.github.io/naanime/ (Pages from naanime main /docs).
+- Test against an unpublished tree: `verify-nft.mjs --production --map <site>=http://127.0.0.1:8080/`.

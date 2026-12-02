@@ -30,3 +30,5 @@
 - Videos for interactive pieces: capture the real WebGL page frame-by-frame (capture-video.mjs, ?capture=1) so the video matches the tap experience exactly.
 - Headless tap tests at high DPR on CPU rendering can exceed the double-tap window; test logic at DPR 1, real devices use OS input timestamps.
 - Two-pass upscale (x4 -> half -> x4) + ink-lines.py gives the cleanest result for small generated sources; check a before/after crop at the same spot.
+
+- Never store a collection's NFT data or published site inside the generator repo. Tools take an explicit --collection path and refuse to write into their own tree; the collection has its own repo and Pages site.

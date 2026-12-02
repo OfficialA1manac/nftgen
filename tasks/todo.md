@@ -41,13 +41,6 @@
 - [x] E2E on local chain (chain 114): connect -> deploy -> release #001 -> live check all green
 
 ## Visibility backtest (Dec 2026)
-- [x] Final data: Rai (GateKeeper) + Sora (Wonderer) metadata, Sora lore, release.json with both releases
-- [x] Release media: html, 4K mp4, 1080p mp4 (level 4.1), wallet GIF, 2048 + 4096 stills, banner
-- [x] Local chain deploy through the launch page; #001 + #002 released (tokens 1-6)
-- [x] scripts/verify-nft.mjs: 160/160 pass (chain standards, metadata, hosting, wallet thumbnails, sandboxed iframe + real taps, video playback, no-WebGL fallback)
-- [x] Token titles = nicknames: "The Fool (n/3)", "The Wonderer (n/3)"; real names kept in Character trait, description, lore
-- [x] Founder wallet 0x78993B71051de91C2D2595BC3475F07748927dc0; royalty 7% (700 bps); launch page refuses any other deployer
-- [x] Free public hosting: GitHub Pages (gh-pages branch) + searchable site (index, character pages, sitemap, robots, OpenGraph, JSON-LD)
-- [x] verify-nft --production --map (exact publish tree served locally): 160/160 pass, founder owner, 7% royalty
-- [ ] Confirm Pages is live at https://officiala1manac.github.io/nftgen/ (Settings > Pages > gh-pages / root if not auto-enabled)
-- [ ] Coston2 deploy from founder wallet via /launch/ -> verify-nft --production against live -> Flare mainnet -> add contract to release.json + site
+- [x] verify-nft.mjs, serve-static.mjs, naanime-site.py; 160/160 pass (production mode, founder wallet, 7%)
+- [x] Collection moved to OfficialA1manac/naanime; generator scripts take --collection and refuse to write into nftgen
+- [ ] Remaining release steps tracked in naanime/tasks/todo.md

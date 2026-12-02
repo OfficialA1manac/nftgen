@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Build a NaaNime release folder: metadata for each released character's editions + collection.json.
 
-usage: naanime-release.py --creator 0xWALLET --media-base URL/ --media DIR [--external-url URL] OUT
+usage: naanime-release.py --collection ../naanime --creator 0xWALLET --media-base URL/ --media DIR [--external-url URL] OUT
   --media DIR    holds <NNN>-<slug>.html/.mp4/.gif/.png for every released character
   --media-base   where that DIR will be served (https://.../media/ or ipfs://<CID>/)
 OUT gets:  metadata/<tokenId>.json   (base URI = <where OUT is served>/metadata/)
            collection.json            (contractURI)
-Characters released = collections/naanime/release.json "releases"; editions per character from the collection.
+Characters released = <collection>/release.json "releases"; editions per character from the collection.
 """
 import argparse, copy, json, os, re, shutil
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 ap = argparse.ArgumentParser()
 ap.add_argument('out')
+ap.add_argument('--collection', required=True, help='collection repo checkout (release.json, characters/)')
 ap.add_argument('--creator', required=True)
 ap.add_argument('--media', required=True)
 ap.add_argument('--media-base', required=True)
@@ -21,9 +22,17 @@ ap.add_argument('--copy-media', action='store_true', help='also copy media into 
 a = ap.parse_args()
 if not re.fullmatch(r'0x[0-9a-fA-F]{40}', a.creator):
     raise SystemExit('--creator must be a 0x wallet address')
+
+def outside_generator(path, what):
+    """The generator never writes collection data into its own repo (keeps tool and NFTs separate)."""
+    p, g = os.path.realpath(path), os.path.realpath(ROOT)
+    if p == g or p.startswith(g + os.sep):
+        raise SystemExit(f'{what} {path} is inside the generator repo; point it at the collection repo (e.g. ../naanime)')
+outside_generator(a.out, 'OUT')
+COL = a.collection
 base = a.media_base if a.media_base.endswith('/') else a.media_base + '/'
 
-rel = json.load(open(os.path.join(ROOT, 'collections/naanime/release.json')))
+rel = json.load(open(os.path.join(COL, 'release.json')))
 C = rel['collection']; PER = C['editionsPerCharacter']
 os.makedirs(os.path.join(a.out, 'metadata'), exist_ok=True)
 if a.copy_media:
@@ -43,7 +52,7 @@ def fill(v, ctx):
 
 made = []
 for r in rel['releases']:
-    ch = json.load(open(os.path.join(ROOT, f"collections/naanime/characters/{r['number']:03d}-{r['slug']}.json")))
+    ch = json.load(open(os.path.join(COL, f"characters/{r['number']:03d}-{r['slug']}.json")))
     stem = f"{r['number']:03d}-{r['slug']}"
     files = {ext: f'{stem}.{ext}' for ext in ('html', 'mp4', 'gif', 'png')}
     for f in files.values():
