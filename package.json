@@ -2,7 +2,7 @@
   "name": "naanime-nftgen",
   "private": true,
   "version": "1.0.0",
-  "description": "NaAnime \u00e2\u20ac\u201d anime-themed animated & static NFT generator for Flare, Songbird and Coston2",
+  "description": "NaAnime â€” anime-themed animated & static NFT generator for Flare, Songbird and Coston2",
   "type": "module",
   "workspaces": [
     "packages/*",
@@ -30,5 +30,8 @@
     "contracts:admin": "node contracts/scripts/admin.js",
     "vault": "node scripts/vault.js",
     "flare-resolve": "node scripts/flare-resolve.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1"
   }
 }

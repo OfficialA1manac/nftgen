@@ -26,3 +26,6 @@
 - Layered edits on a low-res source always show seams. Start every character from ONE coherent generated image; only allowed edit is the eye repaint (contained to the eye opening).
 - White hair/shirt on a white background: never plain flood fill. make-matte.py closes outline gaps, seeds enclosed background (leg gap), cuts floor shadow; binary mattes are used as-is and edge snapping may only REMOVE pixels.
 - QA before delivery: full-size crops of head, hands, coat edges, feet + phone idle/powered screenshots; count stray pixels (rim check) rather than eyeballing.
+- Generated art with painted props/glow: split it (split-props.py) into character + prop sprites instead of animating the flat image; classify by colour (white, cream wash, yellow glow, prop red) and keep the component at seed points. Shaded skin can look like red-brown props: require high saturation + lower value for props.
+- Videos for interactive pieces: capture the real WebGL page frame-by-frame (capture-video.mjs, ?capture=1) so the video matches the tap experience exactly.
+- Headless tap tests at high DPR on CPU rendering can exceed the double-tap window; test logic at DPR 1, real devices use OS input timestamps.

@@ -41,6 +41,14 @@ ap.add_argument('--flutter', default=None, help='grayscale flutter map (referenc
 ap.add_argument('--iris-r', type=float, default=5.85)
 ap.add_argument('--frame-scale', type=float, default=1.0)
 ap.add_argument('--frame-top', type=float, default=None)
+ap.add_argument('--double', default=None, choices=['form2', 'teleport'], help='double-tap action (default: form2 if --hue2)')
+ap.add_argument('--tp-hue', type=float, default=30, help='teleport afterimage / flash colour')
+ap.add_argument('--rocks', default=None, help='split-props.py output dir (props.png + props.json): floating props on power')
+ap.add_argument('--rocks-ref-scale', type=float, default=1.0, help='reference px per props.json source px')
+ap.add_argument('--rocks-size', type=float, default=0.8, help='prop size on screen relative to the source art')
+ap.add_argument('--rocks-min-area', type=float, default=60, help='skip tiny props (source px area)')
+ap.add_argument('--aura', type=float, default=1.0, help='flame aura strength (1 = full)')
+ap.add_argument('--eye-glow', type=float, default=1.0, help='eye glow strength (0 = off)')
 ap.add_argument('--no-hint', action='store_true')
 a = ap.parse_args()
 
@@ -81,12 +89,19 @@ noise_uri = b64(Image.fromarray((nz * 255 + 0.5).astype(np.uint8), 'L'), 'PNG', 
 def hsv(h, s, v): return [round(c, 4) for c in colorsys.hsv_to_rgb((h % 360) / 360, s, v)]
 b0, b1 = map(float, a.coat_band.split(','))
 cfg = {
-    'title': a.title, 'idle': a.idle, 'hue': a.hue, 'hue2': a.hue2, 'irisR': a.iris_r, 'frameScale': a.frame_scale, 'frameTop': a.frame_top, 'loop': a.loop, 'hint': not a.no_hint,
+    'title': a.title, 'idle': a.idle, 'hue': a.hue, 'hue2': a.hue2, 'double': a.double, 'tpHue': a.tp_hue, 'aura': a.aura, 'eyeGlow': a.eye_glow, 'irisR': a.iris_r, 'frameScale': a.frame_scale, 'frameTop': a.frame_top, 'loop': a.loop, 'hint': not a.no_hint,
     'W0': W / k, 'H0': H / k, 'PX': PX / k, 'PT': PT / k, 'padW': Wp / k, 'padH': Hp / k,
     'coat': [b0, b1, a.coat_top, a.hair_bottom],
     'eyes': [[float(v) for v in e.split(',')] for e in a.eyes],
     'col': hsv(a.hue, 0.95, 1.0), 'dark': hsv(a.hue, 1.0, 0.35), 'hot': hsv(a.hue + 38, 0.55, 1.0),
 }
+if a.rocks:
+    pj = json.load(open(os.path.join(a.rocks, 'props.json')))
+    atlas = Image.open(os.path.join(a.rocks, 'props.png')).convert('RGBA')
+    items = [{'x': p['x'], 'y': p['y'], 'w': p['w'], 'h': p['h'], 'sw': p['src_w'], 'sh': p['src_h']}
+             for p in pj['props'] if p['area'] >= a.rocks_min_area]
+    cfg['rocks'] = {'atlas': b64(atlas, 'WEBP', quality=90, alpha_quality=100, method=6), 'size': list(atlas.size),
+                    'refScale': a.rocks_ref_scale, 'sizeScale': a.rocks_size, 'items': items}
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web', 'power-player.html')).read()
 esc = a.title.replace('&', '&amp;').replace('<', '&lt;')
 html = (tpl.replace('__TITLE__', esc).replace('__PARAMS__', json.dumps(cfg))

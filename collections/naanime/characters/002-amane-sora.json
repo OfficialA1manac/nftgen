@@ -1,0 +1,42 @@
+{
+  "_status": "DRAFT - art and interaction final; full lore and metadata to follow after review",
+  "number": 2,
+  "slug": "amane-sora",
+  "name": "Amane Sora",
+  "title": "The Wonderer",
+  "rarity": "TBD",
+  "editions": 3,
+  "tokens": [
+    4,
+    5,
+    6
+  ],
+  "powers": [
+    "Gravity",
+    "Teleportation"
+  ],
+  "interaction": {
+    "tap": "Gravity: rocks rise from the ground and orbit her on three gold rings (tap again: they fall)",
+    "double_tap": "Teleport: rocks scatter, she blinks across the screen 3 times (centre-left-right-centre) leaving orange afterimages, then the rocks re-form"
+  },
+  "visual": {
+    "hair": "Short Black",
+    "eyes": "Red",
+    "outfit": "Red Tee, White Utility Vest, Grey Shorts, Black Thigh-Highs",
+    "aura": "Gold",
+    "aura_hue": 45,
+    "teleport_hue": 30
+  },
+  "render": {
+    "source": "collections/naanime/art/002-amane-sora-source.jpg (1024x1024 generated image)",
+    "steps": [
+      "upscale.py x4 (full image)",
+      "split-props.py x4.png OUT --scale 4 --seeds 512,180 512,350 512,470 470,800 560,800  (matte + 37 rock sprites)",
+      "crop character (360,95)-(664,1000) of the original, x4"
+    ],
+    "args": "--eyes 226.8,203.4 307.8,199.8 --iris-r 9 --hue 45 --coord-height 1629 --coat-band 0,9999 --coat-top 99999 --hair-bottom 162 --idle 0.2 --double teleport --tp-hue 30 --rocks-ref-scale 1.8 --rocks-size 0.8 --aura 0.6 --eye-glow 0",
+    "export": "--rocks <split dir> --tex-scale 2.2",
+    "video": "node scripts/capture-video.mjs PAGE OUT --size 2160 --fps 60 --seconds 8 --taps 1.0:single,3.4:double,6.3:single --still 2.9:4096",
+    "gif": "640px 15fps sierra2_4a diff, 8s"
+  }
+}

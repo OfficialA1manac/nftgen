@@ -24,12 +24,17 @@ const ART = "__ART__", DIST = "__DIST__", NOISE = "__NOISE__";
 const cv = document.getElementById('c'), hint = document.getElementById('hint');
 const TAU = Math.PI * 2;
 const RAMP_UP = 0.8, RAMP_DOWN = 0.6;          // seconds (match the video version)
-const HAS2 = CFG.hue2 != null;                 // second form available
+const DBL = CFG.double || (CFG.hue2 != null ? 'form2' : 'none');   // what a double-tap does
+const HAS2 = DBL === 'form2' && CFG.hue2 != null;  // second form available
+const TELE = DBL === 'teleport';
+const CAPTURE = /[?&]capture=1/.test(location.search);
+const AURA = CFG.aura != null ? CFG.aura : 1;      // flame aura strength (1 = full)   // deterministic frame capture for video export
+let tpRequest = false;
 const qp = (location.search.match(/[?&]p=(\d)/) || [])[1];
 let level = Math.min(HAS2 ? 2 : 1, +(qp || 0));  // 0 idle, 1 power, 2 second form
 let u = level >= 1 ? 1 : 0, v = level === 2 ? 1 : 0, surge = -1e9, E = 0, last = 0, t0 = 0, tapped = false;
 const RAMP2_UP = 0.7, RAMP2_DOWN = 0.6;
-const LABEL = ['Tap to power up', 'Tap to power down' + (HAS2 ? ', double-tap for second form' : ''), 'Double-tap to return, tap to power down'];
+const LABEL = ['Tap to power up' + (TELE ? ', double-tap to teleport' : ''), 'Tap to power down' + (HAS2 ? ', double-tap for second form' : TELE ? ', double-tap to teleport' : ''), 'Double-tap to return, tap to power down'];
 
 function setLevel(n) {
   level = n;
@@ -38,7 +43,7 @@ function setLevel(n) {
   if (window.__fbPaint) window.__fbPaint();
 }
 const single = () => setLevel(level === 0 ? 1 : 0);
-const double = () => HAS2 ? setLevel(level === 2 ? 1 : 2) : single();
+const double = () => TELE ? (tpRequest = true, setLevel(level)) : HAS2 ? setLevel(level === 2 ? 1 : 2) : single();
 // Double-tap = two taps within 320 ms by the taps' own timestamps (immune to a busy page).
 // The single tap fires after 260 ms; if a second tap still arrives in the window, the single
 // is undone (nothing visible has happened yet) and the double applies instead.
@@ -46,14 +51,14 @@ let tapTimer = null, lastTapTs = -1e9, levelBefore = 0, singleFired = false;
 function onTap(e) {
   if (e) e.preventDefault();
   const ts = (e && e.timeStamp) || performance.now();
-  if (HAS2 && ts - lastTapTs < 320) {
+  if ((HAS2 || TELE) && ts - lastTapTs < 320) {
     lastTapTs = -1e9; clearTimeout(tapTimer); tapTimer = null;
     if (singleFired) level = levelBefore;
     double(); return;
   }
   lastTapTs = ts; levelBefore = level; singleFired = false;
   clearTimeout(tapTimer);
-  tapTimer = setTimeout(() => { tapTimer = null; singleFired = true; single(); }, HAS2 ? 260 : 0);
+  tapTimer = setTimeout(() => { tapTimer = null; singleFired = true; single(); }, (HAS2 || TELE) ? 260 : 0);
 }
 const TAP_EVT = window.PointerEvent ? 'pointerdown' : 'click';
 cv.addEventListener(TAP_EVT, onTap);
@@ -61,8 +66,9 @@ cv.addEventListener('dblclick', e => e.preventDefault());
 cv.addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.shiftKey ? double() : single(); }
 });
-if (CFG.hint && !level) {
+if (CFG.hint && !level && !CAPTURE) {
   if (HAS2) hint.textContent = 'Tap to power up \u00b7 Double-tap to ascend';
+  if (TELE) hint.textContent = 'Tap to power up \u00b7 Double-tap to teleport';
   setTimeout(() => { if (!tapped) hint.style.opacity = 1; }, 700);
   setTimeout(() => { hint.style.opacity = 0; }, 5200);
 }
@@ -105,7 +111,7 @@ function fallback() {
   paint();
 }
 
-const gl = cv.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false })
+const gl = cv.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: CAPTURE })
         || cv.getContext('experimental-webgl', { alpha: false });
 if (!gl) fallback(); else start().catch(err => { console.error(err); fallback(); });
 
@@ -169,6 +175,12 @@ void main() {
 
 const FS_BG = HEAD + `
 uniform sampler2D uFl, uGl; uniform vec3 uCol, uDark, uHot;
+uniform vec4 uRingA, uRingB, uRingC; uniform vec3 uRingTilt; uniform float uRingI;
+float ring(vec2 q, vec4 r, float tilt) {
+  vec2 p = q - r.xy; float c = cos(-tilt), s = sin(-tilt); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+  float d = abs(length(p / r.zw) - 1.0) * min(r.z, r.w);
+  return exp(-(d / 0.0035) * (d / 0.0035)) * 0.9 + exp(-(d / 0.016) * (d / 0.016)) * 0.28;
+}
 void main() {
   vec2 q = sq(); float br = length(q - vec2(0.5, 0.48));
   vec3 base = max(0.11 - br * 0.09, 0.02) * vec3(1.0, 0.92, 0.95);
@@ -177,11 +189,12 @@ void main() {
   base += uDark * 0.55 * uP * clamp(0.7 - br, 0.0, 1.0);
   vec2 uv = gl_FragCoord.xy / uRes;
   float f = texture2D(uFl, uv).r, g = texture2D(uGl, uv).r;
-  gl_FragColor = vec4(base + f * uCol * 1.05 + f * f * f * uHot * 0.9 + g * uCol * 0.45, 1.0);
+  float rg = uRingI > 0.0 ? (ring(q, uRingA, uRingTilt.x) + ring(q, uRingB, uRingTilt.y) + ring(q, uRingC, uRingTilt.z)) * uRingI : 0.0;
+  gl_FragColor = vec4(base + f * uCol * 1.05 + f * f * f * uHot * 0.9 + g * uCol * 0.45 + rg * mix(uCol, vec3(1.0), 0.35), 1.0);
 }`;
 
 const FS_FIG = HEAD + `
-uniform sampler2D uArt; uniform vec3 uCol; uniform float uRimR;
+uniform sampler2D uArt; uniform vec3 uCol; uniform float uRimR, uAlpha; uniform vec4 uTint;
 vec4 art(vec2 r) { vec2 uv = artUV(r); return texture2D(uArt, uv) * inside(uv); }
 void main() {
   vec2 r = toRef(sq()); vec2 s = r - disp(r);
@@ -190,11 +203,13 @@ void main() {
   float mn = 1.0, av = 0.0;
   for (int i = 0; i < 8; i++) { float an = float(i) * 0.7853982; float a = art(s + vec2(cos(an), sin(an)) * uRimR).a; mn = min(mn, a); av += a; }
   float rim = clamp(mix(c.a, av / 8.0, 0.5) - mn, 0.0, 1.0);
-  gl_FragColor = vec4(c.rgb + rim * uCol * 0.9 * uP * c.a, c.a);   // premultiplied
+  vec3 rgb = mix(c.rgb + rim * uCol * 0.9 * uP * c.a, uTint.rgb * c.a, uTint.a);
+  gl_FragColor = vec4(rgb, c.a) * uAlpha;   // premultiplied
 }`;
 
 const FS_EYES = HEAD + `
-uniform vec2 uE0, uE1; uniform vec3 uCol; uniform float uFlash, uIris;
+uniform vec2 uE0, uE1; uniform vec3 uCol, uTp; uniform float uFlash, uIris, uEyeA; uniform vec4 uSh0, uSh1, uStr;
+float shock(vec2 q, vec4 s) { if (s.w <= 0.0) return 0.0; float d = abs(length(q - s.xy) - s.z); return (exp(-(d / 0.005) * (d / 0.005)) + exp(-(d / 0.03) * (d / 0.03)) * 0.35) * s.w; }
 float eye(vec2 q, vec2 e, float sd) {
   vec2 d = (q - e) * 1080.0; float r = length(d); float P = uP;
   float Ri = uIris * 1080.0;                       // glow rings the iris so the black star stays visible
@@ -207,11 +222,23 @@ float eye(vec2 q, vec2 e, float sd) {
   return g;
 }
 void main() { vec2 q = sq(); float sd0 = uE0.x < uE1.x ? -1.0 : 1.0;
-  gl_FragColor = vec4((eye(q, uE0, sd0) + eye(q, uE1, -sd0)) * uCol + uFlash, 1.0); }`;
+  float st = 0.0;
+  if (uStr.w > 0.0) { float x0 = min(uStr.x, uStr.z), x1 = max(uStr.x, uStr.z); float yy = (q.y - uStr.y) / 0.006;
+    st = exp(-yy * yy) * step(x0, q.x) * step(q.x, x1) * uStr.w + exp(-yy * yy / 16.0) * step(x0, q.x) * step(q.x, x1) * uStr.w * 0.3; }
+  gl_FragColor = vec4((eye(q, uE0, sd0) + eye(q, uE1, -sd0)) * uCol * uEyeA + (shock(q, uSh0) + shock(q, uSh1) + st) * uTp + uFlash, 1.0); }`;
 
 const FS_VIG = HEAD + `
 void main() { vec2 q = sq(); float v = clamp(1.15 - length(q - vec2(0.5, 0.48)) * 0.6, 0.0, 1.0); gl_FragColor = vec4(v, v, v, 1.0); }`;
 
+const VS_SPR = `
+attribute vec2 aPos; uniform vec2 uCanvas, uCenter, uHalf; uniform float uRot; uniform vec4 uUV; varying vec2 vUV;
+void main() {
+  float c = cos(uRot), s = sin(uRot); vec2 p = aPos * uHalf; p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + uCenter;
+  gl_Position = vec4(p.x / uCanvas.x * 2.0 - 1.0, 1.0 - p.y / uCanvas.y * 2.0, 0.0, 1.0);
+  vUV = uUV.xy + vec2(aPos.x * 0.5 + 0.5, aPos.y * 0.5 + 0.5) * uUV.zw;
+}`;
+const FS_SPR = `precision mediump float; uniform sampler2D uTex; uniform float uAlpha; uniform vec3 uShade, uGlow; varying vec2 vUV;
+void main() { vec4 c = texture2D(uTex, vUV); gl_FragColor = vec4(c.rgb * uShade + uGlow * c.a, c.a) * uAlpha; }`;
 const VS_EMB = `
 attribute vec4 aE; attribute vec3 aC; uniform vec2 uCanvas; varying vec4 vC; varying float vS;
 void main() {
@@ -269,10 +296,12 @@ function scaledArt(img, w, h) {
 
 // ------------------------------------------------------------------ main
 async function start() {
-  const [artImg, distImg, noiseImg] = await Promise.all([load(ART), load(DIST), load(NOISE)]);
+  const [artImg, distImg, noiseImg, rockImg] = await Promise.all([load(ART), load(DIST), load(NOISE), CFG.rocks ? load(CFG.rocks.atlas) : null]);
+  const rockTex = rockImg ? texFrom(rockImg, true) : null;
   const prog = {
     flame: compile(VS_QUAD, FS_FLAME), blur: compile(VS_QUAD, FS_BLUR), bg: compile(VS_QUAD, FS_BG),
     fig: compile(VS_QUAD, FS_FIG), eyes: compile(VS_QUAD, FS_EYES), vig: compile(VS_QUAD, FS_VIG), emb: compile(VS_EMB, FS_EMB),
+    spr: compile(VS_SPR, FS_SPR),
   };
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -286,15 +315,29 @@ async function start() {
   for (let i = 0; i < N; i++) emb.push([-0.15 + rnd() * 1.3, rnd(), 0.6 + rnd(), 2 + rnd() * 5, rnd()]);
   const embData = new Float32Array(N * 7);
 
+  // Floating props (rocks): three tilted orbits around the figure, rising from the ground on power.
+  // orbits kept below the face (chest, hips, knees) so no rock ever passes over it
+  const RINGS = [[0.31, 0.30, 0.040, 0.09, 0.42], [0.52, 0.36, 0.052, -0.07, -0.32], [0.74, 0.41, 0.060, 0.05, 0.26]];  // yfrac, rx, ry, tilt, rad/s
+  const rocks = (CFG.rocks ? CFG.rocks.items : []).map((r, i, all) => {
+    const ring = i % 3;
+    return { ...r, ring, a0: (i / all.length) * TAU * 3 + rnd() * 0.6, rad: 0.86 + rnd() * 0.28, bob: rnd() * TAU,
+             spin: (rnd() - 0.5) * 1.2, rot0: rnd() * TAU, delay: rnd() * 0.45, burstDir: rnd() * TAU };
+  });
+  let rockLvl = 0, burstT = -1e9, tpStart = -1e9, tpOn = false;
+
   let Wc, Hc, Sq, offX, offY, fbFl, fbSm, fbTmp, fbGl, artTex = null, artScale = 0;
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
-    const cap = Math.min(2560, maxTex) / Math.max(w, h); if (cap < 1) { w = Math.round(w * cap); h = Math.round(h * cap); }
+    const capMax = +((location.search.match(/[?&]max=(\d+)/) || [])[1] || 2560);   // ?max= for big still exports
+    const cap = Math.min(capMax, maxTex) / Math.max(w, h); if (cap < 1) { w = Math.round(w * cap); h = Math.round(h * cap); }
     cv.width = Wc = Math.max(1, w); cv.height = Hc = Math.max(1, h);
-    if (Hc > Wc * 1.15) {
-      // portrait phone: fill the height (figure runs ~1.6 squares tall); trim coat edges at the sides
+    if (Hc > Wc * 1.15 && (CFG.frameScale || 1) > 1.2) {
+      // portrait phone, close framing: fill the height (figure runs ~1.6 squares tall); trim coat edges at the sides
       Sq = Math.min(Hc / 1.62, Wc * 1.35); offX = (Wc - Sq) / 2; offY = Math.max(0, (Hc - Sq * 1.62) / 2);
+    } else if (Hc > Wc * 1.15) {
+      // portrait phone, full-body framing: keep the whole scene (orbits, teleport jumps) in view, centred
+      Sq = Math.min(Wc * 1.1, Hc); offX = (Wc - Sq) / 2; offY = (Hc - Sq) / 2;
     } else { Sq = Math.min(Wc, Hc); offX = (Wc - Sq) / 2; offY = (Hc - Sq) / 2; }
     for (const f of [fbFl, fbSm, fbTmp, fbGl]) if (f) { gl.deleteTexture(f.tex); gl.deleteFramebuffer(f.fb); }
     fbFl = target2D(Math.ceil(Wc / 2), Math.ceil(Hc / 2));
@@ -335,6 +378,7 @@ async function start() {
   t0 = last = performance.now();
   function frame(now) {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    if (tpRequest) { tpRequest = false; if (!tpOn) { tpOn = true; tpStart = now; burstT = now; } }
     const prevU = u, prevV = v;
     u = level >= 1 ? Math.min(1, u + dt / RAMP_UP) : Math.max(0, u - dt / RAMP_DOWN);
     // the second form only builds once the first power is (nearly) full
@@ -353,9 +397,31 @@ async function start() {
     if (sS >= 0 && sS < 0.36) { const tt = sS / CFG.loop; shx = Math.sin(tt * 977) * 6 / 1080; shy = Math.cos(tt * 613) * 4 / 1080; }
     if (Math.abs(sS - 0.1) < 0.028) flash = (1 - Math.abs(sS - 0.1) / 0.028) * 0.35;
 
+    // Teleport: three jumps across the screen (centre -> left -> right -> centre), afterimages + flashes.
+    const TP_X = [0, -0.31, 0.31, 0], TP_J = [0.14, 0.56, 0.98], TP_END = 1.25;
+    let figX = 0, fa = 1, ghosts = [], shocks = [], streak = [0, 0, 0, 0];
+    if (tpOn) {
+      const s = (now - tpStart) / 1000;
+      if (s > TP_END) { tpOn = false; rockLvl = 0; }
+      else {
+        let k = 0; for (const j of TP_J) if (s >= j) k++;
+        figX = TP_X[k];
+        for (let j = 0; j < 3; j++) {
+          const J = TP_J[j], d = s - J;
+          if (d > -0.06 && d < 0) fa = Math.min(fa, -d / 0.06);                 // vanish
+          if (d >= 0 && d < 0.09) fa = Math.min(fa, d / 0.09);                 // reappear
+          if (d >= 0 && d < 0.55) ghosts.push([TP_X[j], 0.5 * (1 - d / 0.55) ** 1.5]); // afterimage left behind
+          if (d >= 0 && d < 0.32) shocks.push([TP_X[j + 1], d / 0.32]);       // arrival ring
+          if (d >= -0.02 && d < 0.22) streak = [TP_X[j], 0, TP_X[j + 1], 1 - Math.max(0, d) / 0.22];
+          if (Math.abs(d - 0.02) < 0.03) flash = Math.max(flash, (1 - Math.abs(d - 0.02) / 0.03) * 0.16);
+        }
+      }
+    }
+    rockLvl = (level >= 1 && !tpOn) ? Math.min(1, rockLvl + dt / 1.1) : Math.max(0, rockLvl - dt / (tpOn ? 0.35 : 0.9));
+
     const W0 = CFG.W0, H0 = CFG.H0, scale = 0.9 * (CFG.frameScale || 1) / H0, zoom = 1 + 0.22 * P, sc = scale * zoom;
     const oy = CFG.frameTop != null ? CFG.frameTop : 0.975 - H0 * scale;
-    const cx = (1 - W0 * scale) / 2 - (W0 * sc - W0 * scale) / 2 + shx;
+    const cx = (1 - W0 * scale) / 2 - (W0 * sc - W0 * scale) / 2 + shx + figX;
     const cy = oy - (H0 * sc - H0 * scale) * 0.12 + shy;
     common = {
       uCanvas: [Wc, Hc], uOff: [offX, offY], uSq: Sq, uP: P, uT: t, uH0: H0, uCam: [cx, cy, sc],
@@ -364,12 +430,56 @@ async function start() {
 
     gl.disable(gl.BLEND);
     const rise = (t * 3) % 1;
-    quadPass(prog.flame, fbFl, fbFl.w, fbFl.h, { uDist: distTex, uNoise: noiseTex, uRise: rise, uRise2: (t * 5) % 1 });
-    quadPass(prog.flame, fbSm, fbSm.w, fbSm.h, { uDist: distTex, uNoise: noiseTex, uRise: rise, uRise2: (t * 5) % 1 });
+    quadPass(prog.flame, fbFl, fbFl.w, fbFl.h, { uDist: distTex, uNoise: noiseTex, uRise: rise, uRise2: (t * 5) % 1, uP: P * fa * AURA });
+    quadPass(prog.flame, fbSm, fbSm.w, fbSm.h, { uDist: distTex, uNoise: noiseTex, uRise: rise, uRise2: (t * 5) % 1, uP: P * fa * AURA });
     const sig = 22 / 1080 * Sq / 8 / 2.5;                       // big glow sigma, in low-res texels per tap
     quadPass(prog.blur, fbTmp, fbSm.w, fbSm.h, { uTex: fbSm.tex, uStep: [sig / fbSm.w, 0] });
     quadPass(prog.blur, fbGl, fbSm.w, fbSm.h, { uTex: fbTmp.tex, uStep: [0, sig / fbSm.h] });
-    quadPass(prog.bg, null, Wc, Hc, { uFl: fbFl.tex, uGl: fbGl.tex, uCol: COL, uDark: DARK, uHot: HOT });
+    const fcx = cx + W0 / 2 * sc, top = cy, hgt = H0 * sc;
+    const burst = Math.min(1, Math.max(0, (now - burstT) / 1000 / 0.35));
+    const secs = (now - t0) / 1000;
+    const rockDraw = [];
+    for (const r of rocks) {
+      const [yf, rx, ry, tilt, w] = RINGS[r.ring];
+      const lv = Math.min(1, Math.max(0, rockLvl * 1.45 - r.delay)), e = lv * lv * (3 - 2 * lv);
+      const fromBurst = tpOn ? burst : 0;
+      if (e <= 0.001 && fromBurst <= 0) continue;
+      const ang = r.a0 + w * secs, z = Math.sin(ang);
+      let ex = Math.cos(ang) * rx * r.rad, ey = z * ry * r.rad;
+      const ct = Math.cos(tilt), st = Math.sin(tilt);
+      [ex, ey] = [ct * ex - st * ey, st * ex + ct * ey];
+      let px = fcx + ex, py = top + yf * hgt + ey + Math.sin(secs * 1.3 + r.bob) * 0.008;
+      const gy = top + 0.98 * hgt + 0.02;                                     // they rise from the ground
+      px = px; py = gy + (py - gy) * e;
+      let alpha = Math.min(1, e * 2);
+      if (fromBurst > 0) { px += Math.cos(r.burstDir) * 0.14 * fromBurst; py += Math.sin(r.burstDir) * 0.14 * fromBurst; alpha *= 1 - fromBurst; }
+      if (alpha <= 0.003) continue;
+      const depth = (z + 1) / 2, size = (0.80 + 0.28 * depth) * (CFG.rocks.sizeScale || 0.62) * CFG.rocks.refScale * sc * Sq;
+      rockDraw.push({ r, z, alpha, x: offX + px * Sq, y: offY + py * Sq, hw: r.sw * size / 2, hh: r.sh * size / 2,
+                      rot: r.rot0 + r.spin * secs * (1 + 3 * fromBurst), shade: 0.6 + 0.4 * depth });
+    }
+    const ringI = rocks.length ? rockLvl * (tpOn ? 1 - burst : 1) * 0.85 : 0;
+    const RG = RINGS.map(([yf, rx, ry]) => [fcx, top + yf * hgt, rx, ry]);
+    quadPass(prog.bg, null, Wc, Hc, { uFl: fbFl.tex, uGl: fbGl.tex, uCol: COL, uDark: DARK, uHot: HOT,
+      uRingA: RG[0], uRingB: RG[1], uRingC: RG[2], uRingTilt: RINGS.map(r => r[3]), uRingI: ringI });
+    function drawRocks(front) {
+      if (!rockTex) return;
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(prog.spr.p); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      const loc = gl.getAttribLocation(prog.spr.p, 'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rockTex); gl.uniform1i(prog.spr.U.uTex, 0);
+      gl.uniform2fv(prog.spr.U.uCanvas, [Wc, Hc]);
+      const [AW, AH] = CFG.rocks.size;
+      for (const d of rockDraw) {
+        if ((d.z >= 0) !== front) continue;
+        gl.uniform2fv(prog.spr.U.uCenter, [d.x, d.y]); gl.uniform2fv(prog.spr.U.uHalf, [d.hw, d.hh]);
+        gl.uniform1f(prog.spr.U.uRot, d.rot); gl.uniform1f(prog.spr.U.uAlpha, d.alpha);
+        gl.uniform4fv(prog.spr.U.uUV, [d.r.x / AW, d.r.y / AH, d.r.w / AW, d.r.h / AH]);
+        gl.uniform3fv(prog.spr.U.uShade, [d.shade, d.shade, d.shade]);
+        gl.uniform3fv(prog.spr.U.uGlow, COL.map(c => c * 0.10 * P));
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
 
     // embers (behind the figure)
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -390,20 +500,38 @@ async function start() {
     gl.drawArrays(gl.POINTS, 0, N);
     gl.disableVertexAttribArray(lC);
 
-    // figure
-    quadPass(prog.fig, null, Wc, Hc, { uDist: distTex, uArt: artTex, uCol: COL, uRimR: (2.4 / 1080) / sc });
+    drawRocks(false);                                                        // far side of the orbit
+    // afterimages, then the figure, then the near side of the orbit
+    const TPC = hsv(CFG.tpHue != null ? CFG.tpHue : 30, 0.9, 1);
+    for (const [gx, ga] of ghosts) {
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      quadPass(prog.fig, null, Wc, Hc, { uDist: distTex, uArt: artTex, uCol: COL, uRimR: (2.4 / 1080) / sc,
+        uCam: [cx - figX + gx, cy, sc], uAlpha: ga, uTint: [TPC[0], TPC[1], TPC[2], 0.8] });
+    }
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (fa > 0.002) quadPass(prog.fig, null, Wc, Hc, { uDist: distTex, uArt: artTex, uCol: COL, uRimR: (2.4 / 1080) / sc, uAlpha: fa, uTint: [0, 0, 0, 0] });
+    drawRocks(true);
 
     // eye glow (follows the head's breathing) + surge flash
     gl.blendFunc(gl.ONE, gl.ONE);
     const eyes = CFG.eyes.map(([ex, ey]) => { const [dx, dy] = disp(ex, ey, P, t); return [cx + (ex + dx) * sc, cy + (ey + dy) * sc]; });
-    quadPass(prog.eyes, null, Wc, Hc, { uE0: eyes[0], uE1: eyes[1] || eyes[0], uCol: COL, uFlash: flash, uIris: (CFG.irisR || 5.85) * sc });
+    const chestY = cy + H0 * 0.38 * sc, baseX = cx - figX + W0 / 2 * sc;
+    const SH = [0, 1].map(i => shocks[i] ? [baseX + shocks[i][0], chestY, 0.02 + 0.2 * shocks[i][1], (1 - shocks[i][1]) * 0.9] : [0, 0, 0, 0]);
+    const STR = streak[3] > 0 ? [baseX + streak[0], chestY, baseX + streak[2], streak[3] * 0.8] : [0, 0, 0, 0];
+    quadPass(prog.eyes, null, Wc, Hc, { uE0: eyes[0], uE1: eyes[1] || eyes[0], uCol: COL, uFlash: flash, uIris: (CFG.irisR || 5.85) * sc,
+      uEyeA: fa * (CFG.eyeGlow != null ? CFG.eyeGlow : 1), uTp: TPC, uSh0: SH[0], uSh1: SH[1], uStr: STR });
 
     // vignette
     gl.blendFunc(gl.DST_COLOR, gl.ZERO);
     quadPass(prog.vig, null, Wc, Hc, {});
-    requestAnimationFrame(frame);
+    if (!CAPTURE) requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  if (CAPTURE) {
+    // video export: the page renders one frame per call at an exact time (ms), and taps are scripted
+    window.__frame = ms => { frame(t0 + ms); return true; };
+    window.__single = single; window.__double = double;
+    window.__ready = true;
+  } else requestAnimationFrame(frame);
 }
 </script>
 </body>
