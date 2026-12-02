@@ -49,6 +49,9 @@ ap.add_argument('--rocks-size', type=float, default=0.8, help='prop size on scre
 ap.add_argument('--rocks-min-area', type=float, default=60, help='skip tiny props (source px area)')
 ap.add_argument('--aura', type=float, default=1.0, help='flame aura strength (1 = full)')
 ap.add_argument('--eye-glow', type=float, default=1.0, help='eye glow strength (0 = off)')
+ap.add_argument('--pupil', default=None, choices=['spiral'], help='draw spiral pupils (white at rest, --pupil-hue when powered)')
+ap.add_argument('--pupil-hue', type=float, default=50)
+ap.add_argument('--pupil-size', type=float, default=0.7, help='pupil radius as a fraction of the iris radius')
 ap.add_argument('--no-hint', action='store_true')
 a = ap.parse_args()
 
@@ -102,6 +105,9 @@ if a.rocks:
              for p in pj['props'] if p['area'] >= a.rocks_min_area]
     cfg['rocks'] = {'atlas': b64(atlas, 'WEBP', quality=90, alpha_quality=100, method=6), 'size': list(atlas.size),
                     'refScale': a.rocks_ref_scale, 'sizeScale': a.rocks_size, 'items': items}
+if a.pupil:
+    cfg['pupil'] = {'type': a.pupil, 'idle': [1.0, 1.0, 1.0], 'power': hsv(a.pupil_hue, 0.85, 1.0),
+                    'back': [0.22, 0.03, 0.06], 'size': a.pupil_size, 'turns': 2.0, 'width': 0.115}
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web', 'power-player.html')).read()
 esc = a.title.replace('&', '&amp;').replace('<', '&lt;')
 html = (tpl.replace('__TITLE__', esc).replace('__PARAMS__', json.dumps(cfg))

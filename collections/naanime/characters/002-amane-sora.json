@@ -21,7 +21,7 @@
   },
   "visual": {
     "hair": "Short Black",
-    "eyes": "Red",
+    "eyes": "Red with White Spiral Pupils (turn Yellow when powered)",
     "outfit": "Red Tee, White Utility Vest, Grey Shorts, Black Thigh-Highs",
     "aura": "Gold",
     "aura_hue": 45,
@@ -34,7 +34,7 @@
       "split-props.py x4.png OUT --scale 4 --seeds 512,180 512,350 512,470 470,800 560,800  (matte + 37 rock sprites)",
       "crop character (360,95)-(664,1000) of the original, x4"
     ],
-    "args": "--eyes 226.8,203.4 307.8,199.8 --iris-r 9 --hue 45 --coord-height 1629 --coat-band 0,9999 --coat-top 99999 --hair-bottom 162 --idle 0.2 --double teleport --tp-hue 30 --rocks-ref-scale 1.8 --rocks-size 0.8 --aura 0.6 --eye-glow 0",
+    "args": "--eyes 226.8,203.4 307.8,199.8 --iris-r 9 --hue 45 --coord-height 1629 --coat-band 0,9999 --coat-top 99999 --hair-bottom 162 --idle 0.2 --double teleport --tp-hue 30 --rocks-ref-scale 1.8 --rocks-size 0.8 --aura 0.6 --eye-glow 0 --pupil spiral --pupil-hue 50",
     "export": "--rocks <split dir> --tex-scale 2.2",
     "video": "node scripts/capture-video.mjs PAGE OUT --size 2160 --fps 60 --seconds 8 --taps 1.0:single,3.4:double,6.3:single --still 2.9:4096",
     "gif": "640px 15fps sierra2_4a diff, 8s"
