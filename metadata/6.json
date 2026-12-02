@@ -1,0 +1,213 @@
+{
+  "name": "The Wonderer (3/3)",
+  "description": "The Wonderer — Amane Sora.\n\nAmane Sora woke on the floor of an empty clock shop the night the Kurogane family vanished, holding a torn page and no memory of anything before. She is the girl from an unfinished children's book — the girl who could fall upward — made real by Rai's first uncontrolled rewrite, though she doesn't know it. She bends gravity, lifting stones to orbit her on rings of gold light, and folds space to teleport anywhere she can see — the only one who can slip between stories without passing through the GateKeeper's gates. Every jump leaves an echo. She is searching for the Author whose handwriting is on her page.\n\nTap the artwork: Gravity Field (stones rise and orbit her). Double-tap: Fold (she teleports across the screen three times). Tap again to power down.\n\nCharacter #002 of 100. Legendary · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by 0x78993B71051de91C2D2595BC3475F07748927dc0.",
+  "image": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.gif",
+  "animation_url": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.html",
+  "external_url": "https://officiala1manac.github.io/nftgen/characters/002-amane-sora.html",
+  "background_color": "060507",
+  "attributes": [
+    {
+      "trait_type": "Collection",
+      "value": "NaaNime"
+    },
+    {
+      "trait_type": "Character",
+      "value": "Amane Sora"
+    },
+    {
+      "trait_type": "Title",
+      "value": "The Wonderer"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Character No.",
+      "value": 2,
+      "max_value": 100
+    },
+    {
+      "trait_type": "Release",
+      "value": "#002"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "Legendary"
+    },
+    {
+      "trait_type": "Edition",
+      "value": "3 of 3"
+    },
+    {
+      "trait_type": "Power",
+      "value": "Gravity"
+    },
+    {
+      "trait_type": "Second Power",
+      "value": "Teleportation"
+    },
+    {
+      "trait_type": "Form",
+      "value": "Gravity Field"
+    },
+    {
+      "trait_type": "Second Form",
+      "value": "Fold"
+    },
+    {
+      "trait_type": "Ultimate",
+      "value": "Event Horizon"
+    },
+    {
+      "trait_type": "Aura",
+      "value": "Gold"
+    },
+    {
+      "trait_type": "Teleport Echo",
+      "value": "Orange"
+    },
+    {
+      "trait_type": "Eyes",
+      "value": "White Spiral Pupils (Gold when powered)"
+    },
+    {
+      "trait_type": "Hair",
+      "value": "Short Black"
+    },
+    {
+      "trait_type": "Outfit",
+      "value": "Red Tee & White Utility Vest"
+    },
+    {
+      "trait_type": "Affiliation",
+      "value": "None"
+    },
+    {
+      "trait_type": "Alignment",
+      "value": "Unwritten"
+    },
+    {
+      "trait_type": "Story Arc",
+      "value": "Arc I — The Missing Page"
+    },
+    {
+      "trait_type": "Chapter",
+      "value": "0 — The Breach"
+    },
+    {
+      "trait_type": "Interactive",
+      "value": "Tap: Power Up · Double-tap: Teleport"
+    },
+    {
+      "trait_type": "Creator",
+      "value": "0x78993B71051de91C2D2595BC3475F07748927dc0"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Gravity",
+      "value": 95,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Teleportation",
+      "value": 98,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Speed",
+      "value": 97,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Intellect",
+      "value": 78,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Defense",
+      "value": 66,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Stamina",
+      "value": 72,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Reality Anchor",
+      "value": 100,
+      "max_value": 100
+    }
+  ],
+  "properties": {
+    "creator": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+    "founder": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+    "collection": "NaaNime",
+    "character_number": 2,
+    "total_characters": 100,
+    "abilities": [
+      {
+        "name": "Gravity Field",
+        "type": "Form (tap)",
+        "text": "Orbit: stones lift from the ground and circle her on rings of gold light — shield and ammunition at once."
+      },
+      {
+        "name": "Fold",
+        "type": "Second Form (double-tap)",
+        "text": "Blink: three teleports in a heartbeat, leaving orange gravity echoes behind."
+      },
+      {
+        "name": "Featherfall",
+        "type": "Gravity",
+        "text": "Makes herself or anyone she touches weightless."
+      },
+      {
+        "name": "Upfall",
+        "type": "Gravity",
+        "text": "Flips which way is down for anything she touches — she falls upward."
+      },
+      {
+        "name": "Gate-run",
+        "type": "Teleportation",
+        "text": "Steps between stories without passing through the GateKeeper's gates."
+      },
+      {
+        "name": "Event Horizon",
+        "type": "Ultimate",
+        "text": "Collapses space into one point, pulls everything in, and unfolds it anywhere."
+      }
+    ],
+    "lore": "collections/naanime/characters/002-amane-sora.lore.md",
+    "files": [
+      {
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.html",
+        "type": "text/html"
+      },
+      {
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.mp4",
+        "type": "video/mp4"
+      },
+      {
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.gif",
+        "type": "image/gif"
+      },
+      {
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.png",
+        "type": "image/png"
+      },
+      {
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora-1080.mp4",
+        "type": "video/mp4"
+      },
+      {
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora-4096.png",
+        "type": "image/png"
+      }
+    ],
+    "category": "html"
+  }
+}

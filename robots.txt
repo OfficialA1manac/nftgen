@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /launch/
+Sitemap: https://officiala1manac.github.io/nftgen/sitemap.xml
