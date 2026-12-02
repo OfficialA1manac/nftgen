@@ -1,6 +1,6 @@
 // Build apps/launch/dist/index.html: the wallet-connect launch page, fully self-contained
 // (ethers, the compiled NaAnime contract, network list and release plan are inlined).
-//   node apps/launch/build.mjs --collection ../naanime [--out FILE]   (default OUT: <collection>/docs/launch/index.html)
+//   node apps/launch/build.mjs --collection ../naanime-collection [--out FILE]   (default OUT: <collection>/docs/launch/index.html)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

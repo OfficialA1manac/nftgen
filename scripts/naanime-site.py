@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the public NaaNime website around a release folder (made by naanime-release.py --copy-media).
 
-usage: naanime-site.py OUT --collection ../naanime --site https://officiala1manac.github.io/naanime/
+usage: naanime-site.py OUT --collection ../naanime-collection --site https://officiala1manac.github.io/NaaNime-Collection/
 
 Adds to OUT:
   index.html                     collection page (searchable: title/description/OpenGraph/JSON-LD)
@@ -24,7 +24,7 @@ def outside_generator(path, what):
     """The generator never writes collection data into its own repo (keeps tool and NFTs separate)."""
     p, g = os.path.realpath(path), os.path.realpath(ROOT)
     if p == g or p.startswith(g + os.sep):
-        raise SystemExit(f'{what} {path} is inside the generator repo; point it at the collection repo (e.g. ../naanime)')
+        raise SystemExit(f'{what} {path} is inside the generator repo; point it at the collection repo (e.g. ../naanime-collection)')
 outside_generator(a.out, 'OUT')
 COL = a.collection
 SITE = a.site.rstrip('/') + '/'

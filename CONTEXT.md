@@ -34,7 +34,7 @@ Metadata plan: animation_url = .html (text/html), image = idle->surge GIF, prope
 Marketplaces that don't run HTML fall back to the GIF/MP4 (no tap).
 
 ## NaaNime collection → separate repo (Dec 2026)
-- All NaaNime collection data (release.json, characters, art, backtest, published site/metadata/media) lives in **OfficialA1manac/naanime**, not here.
-- This repo is the generator only. `naanime-release.py` / `naanime-site.py` / `apps/launch/build.mjs` require `--collection ../naanime`; the Python builders refuse an OUT inside this repo. `collections/` is gitignored.
-- nftgen gh-pages branch removed; site is https://officiala1manac.github.io/naanime/ (Pages from naanime main /docs).
+- All NaaNime collection data (release.json, characters, art, backtest, published site/metadata/media) lives in **OfficialA1manac/NaaNime-Collection**, not here.
+- This repo is the generator only. `naanime-release.py` / `naanime-site.py` / `apps/launch/build.mjs` require `--collection ../naanime-collection`; the Python builders refuse an OUT inside this repo. `collections/` is gitignored.
+- nftgen gh-pages branch removed; site is https://officiala1manac.github.io/NaaNime-Collection/ (Pages from naanime main /docs).
 - Test against an unpublished tree: `verify-nft.mjs --production --map <site>=http://127.0.0.1:8080/`.

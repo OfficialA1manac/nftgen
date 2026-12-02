@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a NaaNime release folder: metadata for each released character's editions + collection.json.
 
-usage: naanime-release.py --collection ../naanime --creator 0xWALLET --media-base URL/ --media DIR [--external-url URL] OUT
+usage: naanime-release.py --collection ../naanime-collection --creator 0xWALLET --media-base URL/ --media DIR [--external-url URL] OUT
   --media DIR    holds <NNN>-<slug>.html/.mp4/.gif/.png for every released character
   --media-base   where that DIR will be served (https://.../media/ or ipfs://<CID>/)
 OUT gets:  metadata/<tokenId>.json   (base URI = <where OUT is served>/metadata/)
@@ -27,7 +27,7 @@ def outside_generator(path, what):
     """The generator never writes collection data into its own repo (keeps tool and NFTs separate)."""
     p, g = os.path.realpath(path), os.path.realpath(ROOT)
     if p == g or p.startswith(g + os.sep):
-        raise SystemExit(f'{what} {path} is inside the generator repo; point it at the collection repo (e.g. ../naanime)')
+        raise SystemExit(f'{what} {path} is inside the generator repo; point it at the collection repo (e.g. ../naanime-collection)')
 outside_generator(a.out, 'OUT')
 COL = a.collection
 base = a.media_base if a.media_base.endswith('/') else a.media_base + '/'

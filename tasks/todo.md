@@ -42,5 +42,5 @@
 
 ## Visibility backtest (Dec 2026)
 - [x] verify-nft.mjs, serve-static.mjs, naanime-site.py; 160/160 pass (production mode, founder wallet, 7%)
-- [x] Collection moved to OfficialA1manac/naanime; generator scripts take --collection and refuse to write into nftgen
+- [x] Collection moved to OfficialA1manac/NaaNime-Collection; generator scripts take --collection and refuse to write into nftgen
 - [ ] Remaining release steps tracked in naanime/tasks/todo.md

@@ -10,6 +10,6 @@ node_modules/
 __pycache__/
 /apps/launch/dist/
 
-# Collection data lives in its own repo (OfficialA1manac/naanime); never commit it here
+# Collection data lives in its own repo (OfficialA1manac/NaaNime-Collection); never commit it here
 collections/
 apps/launch/dist/
