@@ -6,11 +6,13 @@
 //   --production  also require https:// or ipfs:// URLs everywhere (off for local tests)
 // env CHROME = path to Chrome (default /usr/bin/google-chrome)
 //
+// Authenticity: on-chain provenanceHash = published fingerprint, every hosted file re-hashed, license, official_contract.
 // Checks: ERC-165/721/721-Metadata/2981 support, Transfer events, owner/royalty, contractURI;
 // per token: metadata schema, media URLs, Content-Type, CORS, Range (video), sizes;
 // renders: wallet thumbnails (<img>), marketplace sandboxed iframe (animation_url) with real tap
 // and double-tap input, <video> playback (4K + 1080p), and the no-WebGL fallback.
 import { ethers } from 'ethers';
+import { createHash } from 'node:crypto';
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -37,7 +39,7 @@ const provider = new ethers.JsonRpcProvider(RPC);
 const abi = ['function supportsInterface(bytes4) view returns (bool)', 'function name() view returns (string)', 'function symbol() view returns (string)',
   'function totalSupply() view returns (uint256)', 'function owner() view returns (address)', 'function contractURI() view returns (string)',
   'function tokenURI(uint256) view returns (string)', 'function ownerOf(uint256) view returns (address)',
-  'function royaltyInfo(uint256,uint256) view returns (address,uint256)', 'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)'];
+  'function royaltyInfo(uint256,uint256) view returns (address,uint256)', 'function provenanceHash() view returns (bytes32)', 'function metadataFrozen() view returns (bool)', 'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)'];
 const c = new ethers.Contract(ADDR, abi, provider);
 const net = await provider.getNetwork();
 for (const [name, id] of [['ERC-165', '0x01ffc9a7'], ['ERC-721', '0x80ac58cd'], ['ERC-721 Metadata', '0x5b5e139f'], ['ERC-2981 Royalties', '0x2a55205a']])
@@ -59,6 +61,24 @@ try {
   for (const k of ['image', 'banner_image']) if (cj[k]) { const h = await head(cj[k]); add('Collection', `${k} loads`, h.status < 300 && h.type.startsWith('image/'), `${h.type} ${(h.size / 1e6).toFixed(2)} MB`); }
   add('Collection', 'seller_fee_basis_points matches on-chain royalty', +cj.seller_fee_basis_points === Number(ra), `${cj.seller_fee_basis_points} bps`);
   add('Collection', 'fee_recipient matches royalty receiver', (cj.fee_recipient || '').toLowerCase() === rr.toLowerCase(), cj.fee_recipient);
+  // authenticity: on-chain provenance must equal the published combined fingerprint, and every file must hash to it
+  const onchain = await c.provenanceHash().catch(() => null);
+  if (cj.provenance) {
+    add('Authenticity', 'on-chain provenanceHash = published fingerprint', onchain === cj.provenance, `${onchain}`);
+    try {
+      const base = curi.replace(/collection\.json$/, '');
+      const pj = await (await fetch(gw(base + 'provenance.json'))).json();
+      const lines = pj.files.map(f => [f.file, f.sha256]).sort((x, y) => x[0] < y[0] ? -1 : 1).map(([f, h]) => `${f} ${h}\n`).join('');
+      add('Authenticity', 'provenance.json combines to the same hash', '0x' + createHash('sha256').update(lines).digest('hex') === pj.combined, pj.combined);
+      let bad = [];
+      for (const f of pj.files) {
+        const buf = Buffer.from(await (await fetch(gw(f.uri))).arrayBuffer());
+        if (createHash('sha256').update(buf).digest('hex') !== f.sha256) bad.push(f.file);
+      }
+      add('Authenticity', `every hosted file matches its fingerprint (${pj.files.length} files)`, bad.length === 0, bad.join(', ') || 'all match');
+    } catch (e) { add('Authenticity', 'provenance.json loads', false, String(e)); }
+  }
+  if (cj.license_url) { const h = await head(cj.license_url); add('Authenticity', 'license page loads', h.status < 300, cj.license_url); }
 } catch (e) { add('Collection', 'contractURI JSON loads', false, String(e)); }
 
 // ---------------------------------------------------------------- per token: metadata + hosting
@@ -94,6 +114,10 @@ for (let id = 1; id <= Number(supply); id++) {
     const h = await head(f.uri);
     add(A, `file ${f.uri.split('/').pop()}`, h.status < 300 && h.type.split(';')[0] === f.type, `${h.type}${f.type.startsWith('video/') ? (h.ranges ? ', range OK' : ', NO RANGE') : ''} ${(h.size / 1e6).toFixed(1)} MB`);
   }
+  const hashed = (m.properties?.files || []).filter(f => /^[0-9a-f]{64}$/.test(f.sha256 || ''));
+  add(A, 'every file carries a sha256 fingerprint', hashed.length > 0 && hashed.length === (m.properties?.files || []).length, `${hashed.length} files`);
+  add(A, 'license in metadata', !!m.properties?.license, m.properties?.license || 'missing', true);
+  if (m.properties?.official_contract) add(A, 'official_contract = this contract', m.properties.official_contract.address.toLowerCase() === ADDR.toLowerCase(), m.properties.official_contract.address);
   tokens.push({ id, m, holder });
 }
 

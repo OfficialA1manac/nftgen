@@ -34,7 +34,10 @@ rel = json.load(open(os.path.join(COL, 'release.json')))
 C = rel['collection']; PER = C['editionsPerCharacter']
 coll = json.load(open(os.path.join(a.out, 'collection.json')))
 founder = coll['creator']
-contract = C.get('contract', {})          # {"chainId":14,"address":"0x..","explorer":"https://..."} once deployed
+contract = C.get('contract') or {}
+prov = json.load(open(os.path.join(a.out, 'provenance.json')))
+hashes = {f['file']: f['sha256'] for f in prov['files']}
+LIC = C.get('license') or {}          # {"chainId":14,"address":"0x..","explorer":"https://..."} once deployed
 
 CSS = """
 :root{--bg:#0b0d14;--card:#141824;--line:#232a3b;--tx:#e8ecf5;--mut:#98a2b8;--acc:#6fb6ff;--gold:#ffcf5a;--vio:#b58cff}
@@ -71,7 +74,7 @@ def page(path, title, desc, image, body, ld):
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <style>{CSS}</style></head><body><main>{body}
 <footer>NaaNime · created and founded by <code>{founder}</code> · {E(C['name'])} on Flare ·
-<a href="{SITE}">collection</a> · <a href="{SITE}collection.json">collection.json</a></footer></main></body></html>"""
+<a href="{SITE}">collection</a> · <a href="{SITE}authenticity.html">authenticity</a> · <a href="{SITE}license.html">license</a> · © Elijah Webb, all rights reserved</footer></main></body></html>"""
     os.makedirs(os.path.dirname(os.path.join(a.out, path)) or a.out, exist_ok=True)
     open(os.path.join(a.out, path), 'w').write(doc)
     return url
@@ -79,7 +82,7 @@ def page(path, title, desc, image, body, ld):
 def contract_html():
     if contract.get('address'):
         return f"<a href=\"{contract['explorer'].rstrip('/')}/address/{contract['address']}\"><code>{contract['address']}</code></a> (chain {contract['chainId']})"
-    return 'not deployed yet'
+    return 'not deployed yet — the official address will be published here first; any NaaNime contract you see before that is not ours'
 
 urls, cards = [], []
 for r in rel['releases']:
@@ -95,7 +98,7 @@ for r in rel['releases']:
     abil = ''.join(f"<tr><td><b>{E(x['name'])}</b><br><span class=sub>{E(x['type'])}</span></td><td>{E(x['text'])}</td></tr>" for x in ch['abilities'])
     stats = ''.join(f"<tr><td>{E(k)}</td><td style='width:60%'><div class=bar><i style='width:{v}%'></i></div></td><td>{v}</td></tr>" for k, v in ch['stats'].items())
     toks = ''.join(f"<tr><td>#{t}</td><td>Edition {i+1} of {PER}</td><td><a href='{SITE}metadata/{t}.json'>metadata</a></td></tr>" for i, t in enumerate(tids))
-    media = ''.join(f"<a href='{SITE}media/{f}'>{f}</a><br>" for f in sorted(os.listdir(os.path.join(a.out, 'media'))) if f.startswith(stem))
+    media = ''.join(f"<tr><td><a href='{SITE}media/{f}'>{f}</a></td><td><code>{hashes.get(f, '')}</code></td></tr>" for f in sorted(os.listdir(os.path.join(a.out, 'media'))) if f.startswith(stem))
     body = f"""<p><a href="{SITE}">← NaaNime</a></p>
 <h1>{E(nick)}</h1><p class=sub>{E(ch['name'])} · NaaNime #{r['number']:03d} of {C['totalCharacters']} ·
 <span class="pill {r['rarity']}">{r['rarity']}</span>{'<span class=pill>Origin</span>' if r.get('origin') else ''}<span class=pill>{PER} editions</span></p>
@@ -105,7 +108,9 @@ for r in rel['releases']:
 <h2>Stats</h2><table>{stats}</table>
 <h2>Tokens</h2><table>{toks}</table><p class=sub>Contract: {contract_html()}</p>
 <h2 id=full-lore>Full lore</h2><div class=lore>{lore_html}</div>
-<h2>Media</h2><p>{media}</p>"""
+<h2>Official files &amp; fingerprints</h2><p class=sub>Each file's SHA-256 fingerprint is also stored in every token's metadata. A copy that has been edited will not match. <a href="{SITE}authenticity.html">How to check</a></p>
+<table><tr><th>File</th><th>SHA-256</th></tr>{media}</table>
+<p class=sub>{E(LIC.get('summary', ''))} <a href="{SITE}license.html">Full license</a></p>"""
     ld = {'@context': 'https://schema.org', '@type': 'CreativeWork', 'name': f"{nick} ({ch['name']})", 'alternateName': ch['aliases'] + [ch['name']],
           'description': ch['lore'], 'image': img, 'url': SITE + f'characters/{stem}.html', 'isPartOf': {'@type': 'CreativeWorkSeries', 'name': 'NaaNime', 'url': SITE},
           'creator': {'@type': 'Person', 'name': 'Elijah Webb', 'identifier': founder}, 'keywords': f"NaaNime, NFT, Flare, anime, {nick}, {ch['name']}, " + ', '.join(ch.get('powers') or [x['name'] for x in ch['abilities']])}
@@ -123,9 +128,24 @@ body = f"""<header class=hero><img src="media/banner.png" alt="NaaNime banner"><
 <tr><td>Contract</td><td>{contract_html()}</td></tr>
 <tr><td>Royalty</td><td>{C['royaltyBps']/100:g}% to the founder (ERC-2981)</td></tr>
 <tr><td>Supply</td><td>{C['maxSupply']} max ({C['totalCharacters']} characters × {PER})</td></tr>
+<tr><td>Provenance</td><td><code>{prov['combined']}</code> — <a href="provenance.json">every file's fingerprint</a>; this value is written into the contract at deploy and can never change</td></tr>
+<tr><td>License</td><td><a href="license.html">{E(LIC.get('name', ''))}</a> — {E(LIC.get('summary', ''))}</td></tr>
 <tr><td>Data</td><td><a href="collection.json">collection.json</a> · token metadata at <code>{SITE}metadata/&lt;id&gt;.json</code></td></tr></table>"""
 ld = {'@context': 'https://schema.org', '@type': 'CreativeWorkSeries', 'name': 'NaaNime', 'url': SITE, 'description': desc, 'image': SITE + 'media/banner.png',
       'creator': {'@type': 'Person', 'name': 'Elijah Webb', 'identifier': founder}, 'keywords': 'NaaNime, NFT, Flare, anime, interactive NFT, collectible'}
+auth = f"""<p><a href="{SITE}">← NaaNime</a></p><h1>Is it real NaaNime?</h1>
+<p>Anyone can save a picture. Only the official contract can create a real NaaNime token. Check these three things:</p>
+<h3>1. Contract</h3><p>Official contract: {contract_html()}.</p><p>A real token must come from that contract. Copies on any other contract or chain are fakes, whatever they look like.</p>
+<h3>2. Creator</h3><p>The contract owner and royalty receiver is the founder wallet <code>{founder}</code>. Check it on the Flare explorer under the contract's "Read contract": <code>owner()</code> and <code>royaltyInfo()</code>.</p>
+<h3>3. Fingerprint</h3><p>The contract's <code>provenanceHash()</code> equals <code>{prov['combined']}</code>, the combined fingerprint of every official file in <a href="provenance.json">provenance.json</a>. Any file can be checked by downloading it and running <code>shasum -a 256 &lt;file&gt;</code> (Mac/Linux) or <code>certutil -hashfile &lt;file&gt; SHA256</code> (Windows); the result must match its fingerprint.</p>
+<h2>Report a copy</h2><p>Found a fake collection or a re-mint? The artwork is copyrighted and only licensed to holders of official tokens (<a href="license.html">license</a>). Report it to the marketplace showing it and contact the founder.</p>
+<h2>Keep your NaaNime safe</h2><ul><li>Never share your seed phrase. Nobody from NaaNime will ever ask for it.</li>
+<li>Don't sign approvals or transactions from links in DMs.</li><li>Check and revoke old approvals regularly.</li></ul>"""
+urls.append(page('authenticity.html', 'NaaNime — authenticity & official contract', 'How to tell a real NaaNime token from a copy: official contract, founder wallet and file fingerprints.', SITE + 'media/banner.png', auth, {'@context': 'https://schema.org', '@type': 'WebPage', 'name': 'NaaNime authenticity'}))
+lic_path = os.path.join(COL, 'LICENSE.md')
+if os.path.exists(lic_path):
+    urls.append(page('license.html', 'NaaNime Holder License', LIC.get('summary', 'NaaNime license'), SITE + 'media/banner.png',
+                     f'<p><a href="{SITE}">← NaaNime</a></p><div class=lore>{markdown.markdown(open(lic_path).read())}</div>', {'@context': 'https://schema.org', '@type': 'WebPage', 'name': 'NaaNime Holder License'}))
 urls.insert(0, page('index.html', 'NaaNime — 100 interactive anime characters on Flare', desc, SITE + 'media/banner.png', body, ld))
 
 lp = os.path.join(a.out, 'launch/index.html')

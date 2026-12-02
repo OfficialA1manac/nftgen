@@ -184,7 +184,8 @@ $('deploy').onclick = async () => {
     if (roy > 1000) return alert('Royalty is capped at 10%');
     const base = $('fBase').value.trim(), curi = $('fCURI').value.trim();
     if (!base) return alert('Base URI is required (the hosted metadata folder).');
-    const provenance = ethers.id(JSON.stringify(RELEASE.releases.map(r => [r.number, r.slug, r.rarity])));
+    const provenance = RELEASE.provenance || ethers.id(JSON.stringify(RELEASE.releases.map(r => [r.number, r.slug, r.rarity])));
+    log('Provenance (sha256 of all media files): ' + provenance);
     log(`Deploying ${$('fName').value} (${$('fSymbol').value}) — max ${C.maxSupply}, royalty ${roy / 100}% to ${me}`);
     const f = new ethers.ContractFactory(ART.abi, ART.bytecode, signer);
     const c = await f.deploy($('fName').value.trim(), $('fSymbol').value.trim(), base, C.uriSuffix, curi, C.maxSupply, me, roy, provenance);

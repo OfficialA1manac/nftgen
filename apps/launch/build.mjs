@@ -15,6 +15,8 @@ const COL = opt('collection');
 if (!COL) { console.error('usage: node apps/launch/build.mjs --collection <collection repo> [--out FILE]'); process.exit(1); }
 const release = JSON.parse(readFileSync(join(COL, 'release.json'), 'utf8'));
 const OUTF = opt('out') || join(COL, 'docs/launch/index.html');
+// the combined media fingerprint from naanime-release.py becomes the contract's immutable provenanceHash
+try { release.provenance = JSON.parse(readFileSync(join(COL, 'docs/provenance.json'), 'utf8')).combined; } catch { }
 const nets = ['coston2', 'flare'].map(k => {
   const n = NETWORKS[k];
   return { key: k, name: n.name, chainId: n.chainId, currency: n.currency, rpc: n.rpc.slice(0, 1), explorer: n.explorer };

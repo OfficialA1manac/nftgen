@@ -8,7 +8,7 @@ OUT gets:  metadata/<tokenId>.json   (base URI = <where OUT is served>/metadata/
            collection.json            (contractURI)
 Characters released = <collection>/release.json "releases"; editions per character from the collection.
 """
-import argparse, copy, json, os, re, shutil
+import argparse, copy, hashlib, json, os, re, shutil
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 ap = argparse.ArgumentParser()
@@ -50,6 +50,15 @@ def fill(v, ctx):
     if isinstance(v, dict): return {k: fill(x, ctx) for k, x in v.items()}
     return v
 
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
+    return h.hexdigest()
+
+LIC = C.get('license') or {}
+CON = C.get('contract') or {}                 # {"chainId","address","explorer"} once deployed
+prov = []                                     # [(file, sha256, bytes)] for provenance.json
 made = []
 for r in rel['releases']:
     ch = json.load(open(os.path.join(COL, f"characters/{r['number']:03d}-{r['slug']}.json")))
@@ -60,7 +69,11 @@ for r in rel['releases']:
             raise SystemExit(f'missing media file {f} in {a.media}')
     MIME = {'.html': 'text/html', '.mp4': 'video/mp4', '.gif': 'image/gif', '.png': 'image/png', '.webp': 'image/webp'}
     extra = sorted(f for f in os.listdir(a.media) if f.startswith(stem) and f not in files.values() and os.path.splitext(f)[1] in MIME)
-    file_list = [{'uri': base + f, 'type': MIME[os.path.splitext(f)[1]]} for f in list(files.values()) + extra]
+    file_list = []
+    for f in list(files.values()) + extra:
+        fp = os.path.join(a.media, f); hx = sha256(fp)
+        file_list.append({'uri': base + f, 'type': MIME[os.path.splitext(f)[1]], 'sha256': hx})
+        prov.append((f, hx, os.path.getsize(fp)))
     if a.copy_media:
         for f in list(files.values()) + extra:
             shutil.copy2(os.path.join(a.media, f), os.path.join(a.out, 'media', f))
@@ -75,6 +88,13 @@ for r in rel['releases']:
         }
         meta = fill(copy.deepcopy(ch['metadata_template']), ctx)
         meta['name'] = f"{meta['name']} ({e}/{PER})"
+        pr = meta.setdefault('properties', {})
+        if LIC:
+            pr['license'] = LIC['name']; pr['license_url'] = LIC['url']; pr['copyright'] = f"© Elijah Webb ({a.creator}). All rights reserved."
+        if CON.get('address'):
+            pr['official_contract'] = {'chain_id': CON['chainId'], 'address': CON['address']}
+        if a.external_url:
+            pr['authenticity'] = a.external_url.rstrip('/') + '/authenticity.html'
         if not a.external_url:
             meta.pop('external_url', None)
         left = re.findall(r'\{\{\w+\}\}', json.dumps(meta))
@@ -106,6 +126,20 @@ coll = {
 }
 if a.external_url:
     coll['external_link'] = a.external_url.rstrip('/') + '/'
+if LIC:
+    coll['license'] = LIC['name']; coll['license_url'] = LIC['url']
+if CON.get('address'):
+    coll['official_contract'] = {'chain_id': CON['chainId'], 'address': CON['address']}
+# provenance: every media file's sha256 + one combined hash (the value the launch page commits on-chain at deploy)
+if os.path.exists(os.path.join(a.media, 'banner.png')):
+    fp = os.path.join(a.media, 'banner.png'); prov.append(('banner.png', sha256(fp), os.path.getsize(fp)))
+prov.sort()
+combined = hashlib.sha256(''.join(f'{f} {h}\n' for f, h, _ in prov).encode()).hexdigest()
+json.dump({'collection': C['name'], 'founder': a.creator, 'algorithm': 'sha256',
+           'combined': '0x' + combined, 'combined_rule': 'sha256 of the lines "<file> <sha256>\\n" sorted by file name',
+           'files': [{'file': f, 'sha256': h, 'bytes': n, 'uri': base + f} for f, h, n in prov]},
+          open(os.path.join(a.out, 'provenance.json'), 'w'), indent=2)
+coll['provenance'] = '0x' + combined
 coll = {k: v for k, v in coll.items() if v is not None}
 json.dump(coll, open(os.path.join(a.out, 'collection.json'), 'w'), indent=2, ensure_ascii=False)
 print(f"{a.out}: tokens {made[0]}-{made[-1]} + collection.json")
