@@ -47,7 +47,11 @@ for r in rel['releases']:
     for f in files.values():
         if not os.path.exists(os.path.join(a.media, f)):
             raise SystemExit(f'missing media file {f} in {a.media}')
-        if a.copy_media:
+    MIME = {'.html': 'text/html', '.mp4': 'video/mp4', '.gif': 'image/gif', '.png': 'image/png', '.webp': 'image/webp'}
+    extra = sorted(f for f in os.listdir(a.media) if f.startswith(stem) and f not in files.values() and os.path.splitext(f)[1] in MIME)
+    file_list = [{'uri': base + f, 'type': MIME[os.path.splitext(f)[1]]} for f in list(files.values()) + extra]
+    if a.copy_media:
+        for f in list(files.values()) + extra:
             shutil.copy2(os.path.join(a.media, f), os.path.join(a.out, 'media', f))
     for e in range(1, PER + 1):
         tid = (r['number'] - 1) * PER + e
@@ -55,7 +59,7 @@ for r in rel['releases']:
             'lore': ch['lore'], 'creator_wallet': a.creator, 'release': f"#{r['number']:03d}",
             'rarity': r['rarity'], 'edition': e, 'editions': PER, 'external_url': a.external_url,
             'html_uri': base + files['html'], 'mp4_uri': base + files['mp4'], 'gif_uri': base + files['gif'], 'png_uri': base + files['png'],
-            'abilities': ch['abilities'],
+            'abilities': ch['abilities'], 'files': file_list,
         }
         meta = fill(copy.deepcopy(ch['metadata_template']), ctx)
         meta['name'] = f"{meta['name']} ({e}/{PER})"
@@ -79,6 +83,7 @@ coll = {
         f"Created and founded by {a.creator}."
     ),
     'image': base + f"{first['number']:03d}-{first['slug']}.png",
+    'banner_image': base + 'banner.png' if os.path.exists(os.path.join(a.media, 'banner.png')) else None,
     'seller_fee_basis_points': C['royaltyBps'],
     'fee_recipient': a.creator,
     'creator': a.creator,
@@ -89,5 +94,6 @@ coll = {
 }
 if a.external_url:
     coll['external_link'] = a.external_url
+coll = {k: v for k, v in coll.items() if v is not None}
 json.dump(coll, open(os.path.join(a.out, 'collection.json'), 'w'), indent=2, ensure_ascii=False)
 print(f"{a.out}: tokens {made[0]}-{made[-1]} + collection.json")

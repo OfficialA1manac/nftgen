@@ -1,10 +1,10 @@
 {
-  "_status": "DRAFT - art and interaction final; full lore and metadata to follow after review",
+  "_status": "FINAL DRAFT — for creator review. {{...}} fields are filled at release.",
   "number": 2,
   "slug": "amane-sora",
   "name": "Amane Sora",
   "title": "The Wonderer",
-  "rarity": "TBD",
+  "rarity": "Legendary",
   "editions": 3,
   "tokens": [
     4,
@@ -40,5 +40,219 @@
     "export": "--rocks <x4 split dir> --tex-scale 2.5 --quality 94",
     "video": "node scripts/capture-video.mjs PAGE OUT --size 2160 --fps 60 --seconds 8 --taps 1.0:single,3.4:double,6.3:single --still 2.9:4096",
     "gif": "capture-video.mjs --size 1600 --fps 15 --seconds 5.6 --taps 0.4:single,2.0:double,4.3:single -> 800px sierra2_4a diff"
+  },
+  "aliases": [
+    "The Wonderer"
+  ],
+  "token_name": "NaaNime #002 — Amane Sora",
+  "lore": "Amane Sora woke on the floor of an empty clock shop the night the Kurogane family vanished, holding a torn page and no memory of anything before. She is the girl from an unfinished children's book — the girl who could fall upward — made real by Rai's first uncontrolled rewrite, though she doesn't know it. She bends gravity, lifting stones to orbit her on rings of gold light, and folds space to teleport anywhere she can see — the only one who can slip between stories without passing through the GateKeeper's gates. Every jump leaves an echo. She is searching for the Author whose handwriting is on her page.",
+  "abilities": [
+    {
+      "name": "Gravity Field",
+      "type": "Form (tap)",
+      "text": "Orbit: stones lift from the ground and circle her on rings of gold light — shield and ammunition at once."
+    },
+    {
+      "name": "Fold",
+      "type": "Second Form (double-tap)",
+      "text": "Blink: three teleports in a heartbeat, leaving orange gravity echoes behind."
+    },
+    {
+      "name": "Featherfall",
+      "type": "Gravity",
+      "text": "Makes herself or anyone she touches weightless."
+    },
+    {
+      "name": "Upfall",
+      "type": "Gravity",
+      "text": "Flips which way is down for anything she touches — she falls upward."
+    },
+    {
+      "name": "Gate-run",
+      "type": "Teleportation",
+      "text": "Steps between stories without passing through the GateKeeper's gates."
+    },
+    {
+      "name": "Event Horizon",
+      "type": "Ultimate",
+      "text": "Collapses space into one point, pulls everything in, and unfolds it anywhere."
+    }
+  ],
+  "stats": {
+    "Gravity": 95,
+    "Teleportation": 98,
+    "Speed": 97,
+    "Intellect": 78,
+    "Defense": 66,
+    "Stamina": 72
+  },
+  "story": {
+    "affiliation": "None (gate-runner)",
+    "alignment": "Unwritten",
+    "arc": "Arc I — The Missing Page",
+    "chapter": "0 — The Breach",
+    "progression": {
+      "Echoes": 0,
+      "Reality Anchor": 100,
+      "Power Mastery": "Gravity 3 · Teleport 4",
+      "The Page": "Kept"
+    }
+  },
+  "metadata_template": {
+    "name": "NaaNime #002 — Amane Sora",
+    "description": "Amane Sora — The Wonderer.\n\n{{lore}}\n\nTap the artwork: Gravity Field (stones rise and orbit her). Double-tap: Fold (she teleports across the screen three times). Tap again to power down.\n\nCharacter #002 of 100. Legendary · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by {{creator_wallet}}.",
+    "image": "{{gif_uri}}",
+    "animation_url": "{{html_uri}}",
+    "external_url": "{{external_url}}",
+    "background_color": "060507",
+    "attributes": [
+      {
+        "trait_type": "Collection",
+        "value": "NaaNime"
+      },
+      {
+        "trait_type": "Character",
+        "value": "Amane Sora"
+      },
+      {
+        "trait_type": "Title",
+        "value": "The Wonderer"
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Character No.",
+        "value": 2,
+        "max_value": 100
+      },
+      {
+        "trait_type": "Release",
+        "value": "{{release}}"
+      },
+      {
+        "trait_type": "Rarity",
+        "value": "Legendary"
+      },
+      {
+        "trait_type": "Edition",
+        "value": "{{edition}} of 3"
+      },
+      {
+        "trait_type": "Power",
+        "value": "Gravity"
+      },
+      {
+        "trait_type": "Second Power",
+        "value": "Teleportation"
+      },
+      {
+        "trait_type": "Form",
+        "value": "Gravity Field"
+      },
+      {
+        "trait_type": "Second Form",
+        "value": "Fold"
+      },
+      {
+        "trait_type": "Ultimate",
+        "value": "Event Horizon"
+      },
+      {
+        "trait_type": "Aura",
+        "value": "Gold"
+      },
+      {
+        "trait_type": "Teleport Echo",
+        "value": "Orange"
+      },
+      {
+        "trait_type": "Eyes",
+        "value": "White Spiral Pupils (Gold when powered)"
+      },
+      {
+        "trait_type": "Hair",
+        "value": "Short Black"
+      },
+      {
+        "trait_type": "Outfit",
+        "value": "Red Tee & White Utility Vest"
+      },
+      {
+        "trait_type": "Affiliation",
+        "value": "None"
+      },
+      {
+        "trait_type": "Alignment",
+        "value": "Unwritten"
+      },
+      {
+        "trait_type": "Story Arc",
+        "value": "Arc I — The Missing Page"
+      },
+      {
+        "trait_type": "Chapter",
+        "value": "0 — The Breach"
+      },
+      {
+        "trait_type": "Interactive",
+        "value": "Tap: Power Up · Double-tap: Teleport"
+      },
+      {
+        "trait_type": "Creator",
+        "value": "{{creator_wallet}}"
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Gravity",
+        "value": 95,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Teleportation",
+        "value": 98,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Speed",
+        "value": 97,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Intellect",
+        "value": 78,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Defense",
+        "value": 66,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Stamina",
+        "value": 72,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Reality Anchor",
+        "value": 100,
+        "max_value": 100
+      }
+    ],
+    "properties": {
+      "creator": "{{creator_wallet}}",
+      "founder": "{{creator_wallet}}",
+      "collection": "NaaNime",
+      "character_number": 2,
+      "total_characters": 100,
+      "abilities": "{{abilities}}",
+      "lore": "collections/naanime/characters/002-amane-sora.lore.md",
+      "files": "{{files}}",
+      "category": "html"
+    }
   }
 }

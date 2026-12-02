@@ -1,46 +1,46 @@
 {
-  "_status": "DRAFT - awaiting creator wallet + hosting. {{...}} fields are filled at release.",
+  "_status": "FINAL DRAFT — for creator review. {{...}} fields are filled at release.",
   "number": 1,
   "slug": "kurogane-rai",
   "name": "Kurogane Rai",
-  "title": "The Starsight Wanderer",
+  "title": "The GateKeeper",
   "token_name": "NaaNime #001 — Kurogane Rai",
-  "lore": "A quiet prodigy who mastered the starlight arts before he could hold a blade. Kurogane Rai's black star-shaped pupils — Starsight — sharpen as his power rises, letting him read a move a heartbeat before it happens and bend what an enemy believes they see. He wears the navy cloud coat and bandana of the Pale Nimbus, a wandering order that keeps its oaths in silence. Calm, gentle and impossible to read, Rai carries a promise he has never spoken aloud, and he fights only when the story leaves him no other choice. Whether he becomes the timeline's guardian or its greatest threat depends on the choices you make.",
+  "lore": "Kurogane Rai grew up above his father's clock shop in a foggy harbour town, until the winter he turned seventeen and came home to a silent house: every clock stopped, his family gone. He never learned whether they left him — or whether his power wrote them out of the story. The five points of the black stars in his eyes are gates: Past, Present, Future, Fiction and Fact. He can stop and rewind time, and declare anything fiction or non-fiction — but every rewrite costs him a memory. Now the NaaNime timeline is opening, every story that enters passes through his gates, and the one they call The Fool still doesn't know who he is meant to be.",
   "abilities": [
     {
-      "name": "Starsight",
-      "type": "Passive",
-      "text": "Black star pupils sharpen as his power rises; reads intent and movement a heartbeat early."
-    },
-    {
-      "name": "Mirror Nebula",
-      "type": "Illusion",
-      "text": "Traps a target's perception inside a looping starfield."
-    },
-    {
-      "name": "Sapphire Pyre",
-      "type": "Aura",
-      "text": "Blue spirit flame that surges when he powers up (tap the NFT)."
+      "name": "Sapphire Gate",
+      "type": "Form (tap)",
+      "text": "Time Control: stop time (Stillpoint), rewind seven seconds (Rewind Ledger), read possible futures (Foresight), move faster than time (Hourglass Step)."
     },
     {
       "name": "Violet Ascension",
-      "type": "Second Form",
-      "text": "His sapphire flame deepens to violet as he pushes past his limit (double-tap the NFT)."
+      "type": "Second Form (double-tap)",
+      "text": "Fiction / Non-Fiction: unmake what is real or make the imagined real. Every rewrite costs a memory."
     },
     {
-      "name": "Cloudstep",
-      "type": "Movement",
-      "text": "Vanishes into drifting cloud and reappears behind his opponent."
+      "name": "Stillpoint",
+      "type": "Time",
+      "text": "Stops time around him for a few heartbeats."
     },
     {
-      "name": "Polaris Verdict",
+      "name": "Rewind Ledger",
+      "type": "Time",
+      "text": "Rewinds a small event up to seven seconds, once per hour."
+    },
+    {
+      "name": "Foresight",
+      "type": "Time",
+      "text": "Sees probable futures as branching starlight."
+    },
+    {
+      "name": "Gate Zero",
       "type": "Ultimate",
-      "text": "Locks every star in his eyes on one target; the illusion becomes real for a single moment."
+      "text": "Opens all five gates at once to undo a single event. Used once. He does not remember the cost."
     }
   ],
   "visual": {
     "hair": "Snow White",
-    "eyes": "Black Star Pupils (Pale Blue Iris)",
+    "eyes": "Black Star Pupils",
     "aura": "Sapphire Blue",
     "outfit": "Navy Cloud Coat",
     "headwear": "Navy Cloud Bandana",
@@ -50,25 +50,29 @@
     "second_aura_hue": 268
   },
   "stats": {
-    "Power": 91,
-    "Speed": 88,
-    "Intellect": 97,
-    "Illusion": 99,
-    "Defense": 72,
-    "Stamina": 64
+    "Time Control": 96,
+    "Reality Rewrite": 99,
+    "Intellect": 94,
+    "Speed": 85,
+    "Defense": 70,
+    "Stamina": 58
   },
   "story": {
-    "affiliation": "The Pale Nimbus",
-    "alignment": "Undecided (choice-driven)",
-    "role": "Wanderer",
-    "origin_arc": "Arc I — Resolve"
+    "affiliation": "None (Unwritten)",
+    "alignment": "Unwritten",
+    "arc": "Arc I — The Missing Page",
+    "chapter": "0 — The GateKeeper Awakens",
+    "progression": {
+      "Memory Integrity": 100,
+      "Gate Mastery": "Past 3 · Present 4 · Future 2 · Fiction 2 · Fact 2",
+      "Family Thread": "Unresolved"
+    }
   },
   "metadata_template": {
     "name": "NaaNime #001 — Kurogane Rai",
-    "description": "Kurogane Rai — The Starsight Wanderer.\n\n{{lore}}\n\nTap the artwork to power up in sapphire blue; double-tap to ascend to his violet second form (double-tap again to return); tap to power back down.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make. The story platform is in development.\n\nCharacter 1 of 100 — the Origin: the first NaaNime character ever created. Mythic tier, 3 editions. Created and founded by {{creator_wallet}}.",
+    "description": "Kurogane Rai — The GateKeeper, also called The Fool.\n\n{{lore}}\n\nTap the artwork: Sapphire Gate (time). Double-tap: Violet Ascension (fiction / non-fiction). Tap again to power down.\n\nCharacter #001 of 100 — the Origin: the first NaaNime character ever created. Mythic · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by {{creator_wallet}}.",
     "image": "{{gif_uri}}",
     "animation_url": "{{html_uri}}",
-    "still_image": "{{png_uri}}",
     "external_url": "{{external_url}}",
     "background_color": "060507",
     "attributes": [
@@ -82,7 +86,11 @@
       },
       {
         "trait_type": "Title",
-        "value": "The Starsight Wanderer"
+        "value": "The GateKeeper"
+      },
+      {
+        "trait_type": "Alias",
+        "value": "The Fool"
       },
       {
         "display_type": "number",
@@ -111,28 +119,28 @@
         "value": "{{edition}} of 3"
       },
       {
-        "trait_type": "Affiliation",
-        "value": "The Pale Nimbus"
+        "trait_type": "Power",
+        "value": "Time Control"
       },
       {
-        "trait_type": "Alignment",
-        "value": "Undecided"
+        "trait_type": "Second Power",
+        "value": "Fiction / Non-Fiction"
       },
       {
-        "trait_type": "Signature Power",
-        "value": "Starsight"
-      },
-      {
-        "trait_type": "Ultimate",
-        "value": "Polaris Verdict"
-      },
-      {
-        "trait_type": "Aura",
-        "value": "Sapphire Blue"
+        "trait_type": "Form",
+        "value": "Sapphire Gate"
       },
       {
         "trait_type": "Second Form",
         "value": "Violet Ascension"
+      },
+      {
+        "trait_type": "Ultimate",
+        "value": "Gate Zero"
+      },
+      {
+        "trait_type": "Aura",
+        "value": "Sapphire Blue"
       },
       {
         "trait_type": "Second Aura",
@@ -155,8 +163,20 @@
         "value": "Navy Cloud Bandana"
       },
       {
-        "trait_type": "Mark",
-        "value": "Left Mouth Scar"
+        "trait_type": "Affiliation",
+        "value": "None"
+      },
+      {
+        "trait_type": "Alignment",
+        "value": "Unwritten"
+      },
+      {
+        "trait_type": "Story Arc",
+        "value": "Arc I — The Missing Page"
+      },
+      {
+        "trait_type": "Chapter",
+        "value": "0 — The GateKeeper Awakens"
       },
       {
         "trait_type": "Interactive",
@@ -168,38 +188,44 @@
       },
       {
         "display_type": "number",
-        "trait_type": "Power",
-        "value": 91,
+        "trait_type": "Time Control",
+        "value": 96,
         "max_value": 100
       },
       {
         "display_type": "number",
-        "trait_type": "Speed",
-        "value": 88,
-        "max_value": 100
-      },
-      {
-        "display_type": "number",
-        "trait_type": "Intellect",
-        "value": 97,
-        "max_value": 100
-      },
-      {
-        "display_type": "number",
-        "trait_type": "Illusion",
+        "trait_type": "Reality Rewrite",
         "value": 99,
         "max_value": 100
       },
       {
         "display_type": "number",
+        "trait_type": "Intellect",
+        "value": 94,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Speed",
+        "value": 85,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
         "trait_type": "Defense",
-        "value": 72,
+        "value": 70,
         "max_value": 100
       },
       {
         "display_type": "number",
         "trait_type": "Stamina",
-        "value": 64,
+        "value": 58,
+        "max_value": 100
+      },
+      {
+        "display_type": "number",
+        "trait_type": "Memory Integrity",
+        "value": 100,
         "max_value": 100
       }
     ],
@@ -210,24 +236,8 @@
       "character_number": 1,
       "total_characters": 100,
       "abilities": "{{abilities}}",
-      "files": [
-        {
-          "uri": "{{html_uri}}",
-          "type": "text/html"
-        },
-        {
-          "uri": "{{mp4_uri}}",
-          "type": "video/mp4"
-        },
-        {
-          "uri": "{{gif_uri}}",
-          "type": "image/gif"
-        },
-        {
-          "uri": "{{png_uri}}",
-          "type": "image/png"
-        }
-      ],
+      "lore": "collections/naanime/characters/001-kurogane-rai.lore.md",
+      "files": "{{files}}",
       "category": "html"
     }
   },
@@ -251,5 +261,9 @@
     1,
     2,
     3
+  ],
+  "aliases": [
+    "The GateKeeper",
+    "The Fool"
   ]
 }

@@ -1,0 +1,228 @@
+{
+  "name": "NaaNime #001 — Kurogane Rai (1/3)",
+  "description": "Kurogane Rai — The GateKeeper, also called The Fool.\n\nKurogane Rai grew up above his father's clock shop in a foggy harbour town, until the winter he turned seventeen and came home to a silent house: every clock stopped, his family gone. He never learned whether they left him — or whether his power wrote them out of the story. The five points of the black stars in his eyes are gates: Past, Present, Future, Fiction and Fact. He can stop and rewind time, and declare anything fiction or non-fiction — but every rewrite costs him a memory. Now the NaaNime timeline is opening, every story that enters passes through his gates, and the one they call The Fool still doesn't know who he is meant to be.\n\nTap the artwork: Sapphire Gate (time). Double-tap: Violet Ascension (fiction / non-fiction). Tap again to power down.\n\nCharacter #001 of 100 — the Origin: the first NaaNime character ever created. Mythic · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by 0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1.",
+  "image": "http://127.0.0.1:8080/media/001-kurogane-rai.gif",
+  "animation_url": "http://127.0.0.1:8080/media/001-kurogane-rai.html",
+  "background_color": "060507",
+  "attributes": [
+    {
+      "trait_type": "Collection",
+      "value": "NaaNime"
+    },
+    {
+      "trait_type": "Character",
+      "value": "Kurogane Rai"
+    },
+    {
+      "trait_type": "Title",
+      "value": "The GateKeeper"
+    },
+    {
+      "trait_type": "Alias",
+      "value": "The Fool"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Character No.",
+      "value": 1,
+      "max_value": 100
+    },
+    {
+      "trait_type": "Release",
+      "value": "#001"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "Mythic"
+    },
+    {
+      "trait_type": "Origin",
+      "value": "First Character Created"
+    },
+    {
+      "trait_type": "Generation",
+      "value": "Origin"
+    },
+    {
+      "trait_type": "Edition",
+      "value": "1 of 3"
+    },
+    {
+      "trait_type": "Power",
+      "value": "Time Control"
+    },
+    {
+      "trait_type": "Second Power",
+      "value": "Fiction / Non-Fiction"
+    },
+    {
+      "trait_type": "Form",
+      "value": "Sapphire Gate"
+    },
+    {
+      "trait_type": "Second Form",
+      "value": "Violet Ascension"
+    },
+    {
+      "trait_type": "Ultimate",
+      "value": "Gate Zero"
+    },
+    {
+      "trait_type": "Aura",
+      "value": "Sapphire Blue"
+    },
+    {
+      "trait_type": "Second Aura",
+      "value": "Violet"
+    },
+    {
+      "trait_type": "Eyes",
+      "value": "Black Star Pupils"
+    },
+    {
+      "trait_type": "Hair",
+      "value": "Snow White"
+    },
+    {
+      "trait_type": "Outfit",
+      "value": "Navy Cloud Coat"
+    },
+    {
+      "trait_type": "Headwear",
+      "value": "Navy Cloud Bandana"
+    },
+    {
+      "trait_type": "Affiliation",
+      "value": "None"
+    },
+    {
+      "trait_type": "Alignment",
+      "value": "Unwritten"
+    },
+    {
+      "trait_type": "Story Arc",
+      "value": "Arc I — The Missing Page"
+    },
+    {
+      "trait_type": "Chapter",
+      "value": "0 — The GateKeeper Awakens"
+    },
+    {
+      "trait_type": "Interactive",
+      "value": "Tap: Power Up · Double-tap: Second Form"
+    },
+    {
+      "trait_type": "Creator",
+      "value": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1"
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Time Control",
+      "value": 96,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Reality Rewrite",
+      "value": 99,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Intellect",
+      "value": 94,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Speed",
+      "value": 85,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Defense",
+      "value": 70,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Stamina",
+      "value": 58,
+      "max_value": 100
+    },
+    {
+      "display_type": "number",
+      "trait_type": "Memory Integrity",
+      "value": 100,
+      "max_value": 100
+    }
+  ],
+  "properties": {
+    "creator": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
+    "founder": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
+    "collection": "NaaNime",
+    "character_number": 1,
+    "total_characters": 100,
+    "abilities": [
+      {
+        "name": "Sapphire Gate",
+        "type": "Form (tap)",
+        "text": "Time Control: stop time (Stillpoint), rewind seven seconds (Rewind Ledger), read possible futures (Foresight), move faster than time (Hourglass Step)."
+      },
+      {
+        "name": "Violet Ascension",
+        "type": "Second Form (double-tap)",
+        "text": "Fiction / Non-Fiction: unmake what is real or make the imagined real. Every rewrite costs a memory."
+      },
+      {
+        "name": "Stillpoint",
+        "type": "Time",
+        "text": "Stops time around him for a few heartbeats."
+      },
+      {
+        "name": "Rewind Ledger",
+        "type": "Time",
+        "text": "Rewinds a small event up to seven seconds, once per hour."
+      },
+      {
+        "name": "Foresight",
+        "type": "Time",
+        "text": "Sees probable futures as branching starlight."
+      },
+      {
+        "name": "Gate Zero",
+        "type": "Ultimate",
+        "text": "Opens all five gates at once to undo a single event. Used once. He does not remember the cost."
+      }
+    ],
+    "lore": "collections/naanime/characters/001-kurogane-rai.lore.md",
+    "files": [
+      {
+        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai.html",
+        "type": "text/html"
+      },
+      {
+        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai.mp4",
+        "type": "video/mp4"
+      },
+      {
+        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai.gif",
+        "type": "image/gif"
+      },
+      {
+        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai.png",
+        "type": "image/png"
+      },
+      {
+        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai-1080.mp4",
+        "type": "video/mp4"
+      },
+      {
+        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai-4096.png",
+        "type": "image/png"
+      }
+    ],
+    "category": "html"
+  }
+}

@@ -11,6 +11,21 @@
     "contractURI": ""
   },
   "releases": [
-    { "number": 1, "slug": "kurogane-rai", "name": "Kurogane Rai", "title": "The Starsight Wanderer", "rarity": "Mythic", "origin": true }
+    {
+      "number": 1,
+      "slug": "kurogane-rai",
+      "name": "Kurogane Rai",
+      "title": "The GateKeeper",
+      "rarity": "Mythic",
+      "origin": true
+    },
+    {
+      "number": 2,
+      "slug": "amane-sora",
+      "name": "Amane Sora",
+      "title": "The Wonderer",
+      "rarity": "Legendary",
+      "origin": false
+    }
   ]
 }

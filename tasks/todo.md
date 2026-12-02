@@ -39,3 +39,10 @@
 - [x] apps/launch: wallet-connect launch page (deploy / release / live check / owner tools), self-contained build
 - [x] scripts/naanime-release.py: metadata + collection.json builder
 - [x] E2E on local chain (chain 114): connect -> deploy -> release #001 -> live check all green
+
+## Visibility backtest (Dec 2026)
+- [x] Final data: Rai (GateKeeper) + Sora (Wonderer) metadata, Sora lore, release.json with both releases
+- [x] Release media: html, 4K mp4, 1080p mp4 (level 4.1), wallet GIF, 2048 + 4096 stills, banner
+- [x] Local chain deploy through the launch page; #001 + #002 released (tokens 1-6)
+- [x] scripts/verify-nft.mjs: 160/160 pass (chain standards, metadata, hosting, wallet thumbnails, sandboxed iframe + real taps, video playback, no-WebGL fallback)
+- [ ] Creator review; then real founder wallet + hosting (https/ipfs) -> rebuild -> Coston2 deploy -> verify-nft --production -> Flare

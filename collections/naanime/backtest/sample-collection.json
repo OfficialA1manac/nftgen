@@ -1,0 +1,13 @@
+{
+  "name": "NaaNime",
+  "description": "NaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Each character is released one at a time, hand-finished, in 3 editions, with interactive artwork (tap to power up), rarity tiers and ability stats.\n\nHolders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make. The story platform is in development.\n\nCreated and founded by 0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1.",
+  "image": "http://127.0.0.1:8080/media/001-kurogane-rai.png",
+  "banner_image": "http://127.0.0.1:8080/media/banner.png",
+  "seller_fee_basis_points": 500,
+  "fee_recipient": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
+  "creator": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
+  "founder": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
+  "total_characters": 100,
+  "editions_per_character": 3,
+  "max_supply": 300
+}
