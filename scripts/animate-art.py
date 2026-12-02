@@ -25,6 +25,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('src'); ap.add_argument('out')
 ap.add_argument('--eyes', nargs='+', default=['378,125', '424,118'])
 ap.add_argument('--hue', type=float, default=0)
+ap.add_argument('--hue2', type=float, default=None, help='second form colour (e.g. 278 purple): timeline idle -> hue -> hue2 -> back')
 ap.add_argument('--size', type=int, default=1080)
 ap.add_argument('--fps', type=int, default=24)
 ap.add_argument('--seconds', type=float, default=4.0)
@@ -86,20 +87,28 @@ AH, AW = (H + 1) // 2, (W + 1) // 2
 sil_dist_half = ndimage.distance_transform_edt(~(alpha[::2, ::2] > 0.5)).astype(np.float32) * 2
 ayy, axx = np.mgrid[0:AH, 0:AW].astype(np.float32)
 
-def power(t):
-    """idle -> 1 full power. Ramp 0.25-0.45, hold, release 0.85-1."""
-    if t < 0.25: u = 0.0
-    elif t < 0.45: x = (t - 0.25) / 0.2; u = x * x * (3 - 2 * x)
-    elif t < 0.85: u = 1.0
-    else: x = (t - 0.85) / 0.15; u = 1 - x * x * (3 - 2 * x)
-    return a.idle + (1 - a.idle) * u
+def _sm(x): x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
+if a.hue2 is None:
+    # idle -> power: ramp 0.25-0.45, hold, release 0.85-1
+    def power(t):
+        u = _sm((t - 0.25) / 0.2) if t < 0.85 else 1 - _sm((t - 0.85) / 0.15)
+        return a.idle + (1 - a.idle) * u
+    def form2(t): return 0.0
+    SURGES = [0.45 * a.seconds]
+else:
+    # idle -> blue (0.10-0.22) -> second form (0.45-0.55) -> back to blue (0.80-0.88) -> idle (0.88-1)
+    def power(t):
+        u = _sm((t - 0.10) / 0.12) if t < 0.88 else 1 - _sm((t - 0.88) / 0.12)
+        return a.idle + (1 - a.idle) * u
+    def form2(t):
+        return _sm((t - 0.45) / 0.10) if t < 0.8 else 1 - _sm((t - 0.80) / 0.08)
+    SURGES = [0.215 * a.seconds, 0.545 * a.seconds]
 
 rng = np.random.default_rng(7)
 N_EMB = 90
 emb = np.c_[rng.uniform(-0.15, 1.15, N_EMB), rng.uniform(0, 1, N_EMB), rng.uniform(0.6, 1.6, N_EMB), rng.uniform(2, 7, N_EMB), rng.uniform(0, 1, N_EMB)]
 noise = ndimage.gaussian_filter(rng.normal(size=(316 * 2, 212)), (14, 1.6), mode='wrap')   # tall streaks = flame tongues
 noise = ((noise - noise.min()) / (noise.max() - noise.min())).astype(np.float32)
-
 col = hsv(a.hue, 0.95, 1.0)
 col_dark = hsv(a.hue, 1.0, 0.35)
 hot = hsv(a.hue + 38, 0.55, 1.0)
@@ -125,7 +134,10 @@ def blur_big(img, sigma):
 
 def frame(i):
     t = i / NF
-    P = power(t)
+    P, V = power(t), form2(t)
+    hue_t = a.hue + ((a.hue2 - a.hue) * V if a.hue2 is not None else 0)
+    col, col_dark, hot = hsv(hue_t, 0.95, 1.0), hsv(hue_t, 1.0, 0.35), hsv(hue_t + 38 - 22 * V, 0.55, 1.0)
+    P = P * (1 + 0.18 * V)                       # second form: stronger aura, wind and push-in
     TAU = 2 * math.pi
     wind = 0.35 + 1.0 * P
     dx = (coatW * (math.sin(TAU * t * 2) * 7 + math.sin(TAU * t * 5 + 1.3) * 3 * P - 6 * P) * wind
@@ -139,7 +151,14 @@ def frame(i):
     canvas = base0 + (col_dark * 0.55 * P)[None, None, :] * glow_field
 
     zoom = 1.0 + 0.22 * P
-    shake = (math.sin(t * 977) * 6 * kS, math.cos(t * 613) * 4 * kS) if 0.43 < t < 0.52 else (0, 0)
+    ts = t * a.seconds
+    shake, flash = (0, 0), 0.0
+    for sg in SURGES:                            # surge = the moment a form is reached
+        d_ = ts - sg
+        if -0.08 < d_ < 0.28:
+            shake = (math.sin(d_ / 4 * 977) * 6 * kS, math.cos(d_ / 4 * 613) * 4 * kS)
+        if abs(d_ - 0.02) < 0.028:
+            flash = max(flash, (1 - abs(d_ - 0.02) / 0.028) * 0.35)
     sc = scale * zoom
     cx0 = ox - (W0 * sc - W0 * scale) / 2 + shake[0] - PX * sc
     cy0 = oy - (H0 * sc - H0 * scale) * 0.12 + shake[1] - PT * sc
@@ -212,8 +231,8 @@ def frame(i):
             g = g + np.exp(-((Y - eys) / (1.6 * kS)) ** 2) * np.clip(1 - ox_ / L, 0, 1) * (ox_ > -0.2 * Ri) * (ox_ < L) * 0.8 * (P - 0.5) * 2
         canvas[y0:y1, x0:x1] += g[..., None] * col[None, None, :]
 
-    if 0.448 < t < 0.462:
-        canvas = canvas + (1 - abs(t - 0.455) / 0.007) * 0.35
+    if flash > 0:
+        canvas = canvas + flash
     canvas = canvas * vignette
     im = Image.fromarray((np.clip(canvas, 0, 1) * 255 + 0.5).astype(np.uint8))
     im.save(f'{a.out}/f{i:04d}.png')

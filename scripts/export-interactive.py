@@ -26,6 +26,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('src'); ap.add_argument('out')
 ap.add_argument('--eyes', nargs='+', default=['378,125', '424,118'])
 ap.add_argument('--hue', type=float, default=205)
+ap.add_argument('--hue2', type=float, default=None, help='second form colour (double-tap), e.g. 278 purple')
 ap.add_argument('--coat-band', default='310,550')
 ap.add_argument('--coat-top', type=float, default=560)
 ap.add_argument('--hair-bottom', type=float, default=130)
@@ -80,7 +81,7 @@ noise_uri = b64(Image.fromarray((nz * 255 + 0.5).astype(np.uint8), 'L'), 'PNG', 
 def hsv(h, s, v): return [round(c, 4) for c in colorsys.hsv_to_rgb((h % 360) / 360, s, v)]
 b0, b1 = map(float, a.coat_band.split(','))
 cfg = {
-    'title': a.title, 'idle': a.idle, 'irisR': a.iris_r, 'frameScale': a.frame_scale, 'frameTop': a.frame_top, 'loop': a.loop, 'hint': not a.no_hint,
+    'title': a.title, 'idle': a.idle, 'hue': a.hue, 'hue2': a.hue2, 'irisR': a.iris_r, 'frameScale': a.frame_scale, 'frameTop': a.frame_top, 'loop': a.loop, 'hint': not a.no_hint,
     'W0': W / k, 'H0': H / k, 'PX': PX / k, 'PT': PT / k, 'padW': Wp / k, 'padH': Hp / k,
     'coat': [b0, b1, a.coat_top, a.hair_bottom],
     'eyes': [[float(v) for v in e.split(',')] for e in a.eyes],

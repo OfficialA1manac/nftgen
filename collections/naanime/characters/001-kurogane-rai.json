@@ -23,6 +23,11 @@
       "text": "Blue spirit flame that surges when he powers up (tap the NFT)."
     },
     {
+      "name": "Violet Ascension",
+      "type": "Second Form",
+      "text": "His sapphire flame deepens to violet as he pushes past his limit (double-tap the NFT)."
+    },
+    {
       "name": "Cloudstep",
       "type": "Movement",
       "text": "Vanishes into drifting cloud and reappears behind his opponent."
@@ -40,7 +45,9 @@
     "outfit": "Navy Cloud Coat",
     "headwear": "Navy Cloud Bandana",
     "mark": "Left Mouth Scar",
-    "aura_hue": 205
+    "aura_hue": 205,
+    "second_aura": "Violet",
+    "second_aura_hue": 268
   },
   "stats": {
     "Power": 91,
@@ -58,7 +65,7 @@
   },
   "metadata_template": {
     "name": "NaaNime #001 — Kurogane Rai",
-    "description": "Kurogane Rai — The Starsight Wanderer.\n\n{{lore}}\n\nTap the artwork to power up; tap again to power down.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make. The story platform is in development.\n\nCharacter 1 of 100 — the Origin: the first NaaNime character ever created. Mythic tier, 3 editions. Created and founded by {{creator_wallet}}.",
+    "description": "Kurogane Rai — The Starsight Wanderer.\n\n{{lore}}\n\nTap the artwork to power up in sapphire blue; double-tap to ascend to his violet second form (double-tap again to return); tap to power back down.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make. The story platform is in development.\n\nCharacter 1 of 100 — the Origin: the first NaaNime character ever created. Mythic tier, 3 editions. Created and founded by {{creator_wallet}}.",
     "image": "{{gif_uri}}",
     "animation_url": "{{html_uri}}",
     "still_image": "{{png_uri}}",
@@ -124,6 +131,14 @@
         "value": "Sapphire Blue"
       },
       {
+        "trait_type": "Second Form",
+        "value": "Violet Ascension"
+      },
+      {
+        "trait_type": "Second Aura",
+        "value": "Violet"
+      },
+      {
         "trait_type": "Eyes",
         "value": "Black Star Pupils"
       },
@@ -145,7 +160,7 @@
       },
       {
         "trait_type": "Interactive",
-        "value": "Tap to Power Up"
+        "value": "Tap: Power Up · Double-tap: Second Form"
       },
       {
         "trait_type": "Creator",
@@ -224,10 +239,10 @@
       "make-matte.py --gap 7 --bg-seed 930,3600 --floor 0.92",
       "make-flutter.py --rect 1150,600,1320,880 --knot 1175,600 --coord-height 1638.4"
     ],
-    "args": "--matte /tmp/rai5/matte.png --flutter /tmp/rai5/flutter.png --eyes 338.6,253.4 414.4,253.1 --iris-r 8.6 --hue 205 --coord-height 1638.4 --coat-band 272,480 --coat-top 800 --hair-bottom 217 --idle 0.2 --frame-scale 1.6 --frame-top 0.0",
+    "args": "--matte /tmp/rai5/matte.png --flutter /tmp/rai5/flutter.png --eyes 338.6,253.4 414.4,253.1 --iris-r 8.6 --hue 205 --coord-height 1638.4 --coat-band 272,480 --coat-top 800 --hair-bottom 217 --idle 0.2 --frame-scale 1.6 --frame-top 0.0 --hue2 268",
     "export": "--tex-scale 2.5",
-    "video": "--size 2160 --fps 60 --seconds 4 --work-height 4096",
-    "gif": "800px 20fps sierra2_4a diff"
+    "video": "--size 2160 --fps 60 --seconds 6 --work-height 4096 (idle -> blue -> violet -> blue -> idle)",
+    "gif": "720px 16fps sierra2_4a diff, 6s"
   },
   "rarity": "Mythic",
   "origin": true,
