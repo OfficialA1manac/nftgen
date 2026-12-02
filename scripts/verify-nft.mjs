@@ -1,7 +1,8 @@
 // Visibility backtest for an NFT collection: reads everything from the chain the way wallets and
 // marketplaces do, then renders it the way they display it.
 //
-// usage: node scripts/verify-nft.mjs --rpc URL --contract 0x... --out DIR [--production]
+// usage: node scripts/verify-nft.mjs --rpc URL --contract 0x... --out DIR [--production] [--map https://host/path/=http://127.0.0.1:8080/]
+//   --map         pre-publish test: fetch the production URLs from a local copy of the exact same files
 //   --production  also require https:// or ipfs:// URLs everywhere (off for local tests)
 // env CHROME = path to Chrome (default /usr/bin/google-chrome)
 //
@@ -20,7 +21,8 @@ mkdirSync(OUT, { recursive: true });
 
 const rows = []; // [area, check, status, detail]
 const add = (area, check, ok, detail = '', warnOnly = false) => rows.push([area, check, ok ? 'PASS' : warnOnly ? 'WARN' : 'FAIL', detail]);
-const gw = u => u?.startsWith('ipfs://') ? 'https://ipfs.io/ipfs/' + u.slice(7) : u;
+const [MAPF, MAPT] = (opt('map', '') || '=').split(/=(?=https?:)/);
+const gw = u => { if (MAPF && u?.startsWith(MAPF)) u = MAPT + u.slice(MAPF.length); return u?.startsWith('ipfs://') ? 'https://ipfs.io/ipfs/' + u.slice(7) : u; };
 const okScheme = u => PROD ? /^(https|ipfs):\/\//.test(u || '') : /^(https?|ipfs):\/\//.test(u || '');
 
 async function head(url) {

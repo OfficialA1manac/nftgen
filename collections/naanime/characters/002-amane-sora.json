@@ -44,7 +44,7 @@
   "aliases": [
     "The Wonderer"
   ],
-  "token_name": "NaaNime #002 — Amane Sora",
+  "token_name": "The Wonderer",
   "lore": "Amane Sora woke on the floor of an empty clock shop the night the Kurogane family vanished, holding a torn page and no memory of anything before. She is the girl from an unfinished children's book — the girl who could fall upward — made real by Rai's first uncontrolled rewrite, though she doesn't know it. She bends gravity, lifting stones to orbit her on rings of gold light, and folds space to teleport anywhere she can see — the only one who can slip between stories without passing through the GateKeeper's gates. Every jump leaves an echo. She is searching for the Author whose handwriting is on her page.",
   "abilities": [
     {
@@ -99,8 +99,8 @@
     }
   },
   "metadata_template": {
-    "name": "NaaNime #002 — Amane Sora",
-    "description": "Amane Sora — The Wonderer.\n\n{{lore}}\n\nTap the artwork: Gravity Field (stones rise and orbit her). Double-tap: Fold (she teleports across the screen three times). Tap again to power down.\n\nCharacter #002 of 100. Legendary · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by {{creator_wallet}}.",
+    "name": "The Wonderer",
+    "description": "The Wonderer — Amane Sora.\n\n{{lore}}\n\nTap the artwork: Gravity Field (stones rise and orbit her). Double-tap: Fold (she teleports across the screen three times). Tap again to power down.\n\nCharacter #002 of 100. Legendary · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by {{creator_wallet}}.",
     "image": "{{gif_uri}}",
     "animation_url": "{{html_uri}}",
     "external_url": "{{external_url}}",

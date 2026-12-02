@@ -1,6 +1,6 @@
-# NaaNime #002 — Amane Sora
+# The Wonderer — NaaNime #002
 
-**"The Wonderer"**
+**Amane Sora**
 Legendary · 3 editions · *Arc I: The Missing Page*
 
 ---
@@ -10,7 +10,7 @@ Legendary · 3 editions · *Arc I: The Missing Page*
 | | |
 |---|---|
 | Name | Amane Sora (天音 空) |
-| Nickname | The Wonderer |
+| Nickname | The Wonderer (token title) |
 | Age | Appears 18 (story start) |
 | Origin | Unknown to her: she was written, not born |
 | Powers | Gravity · Teleportation |

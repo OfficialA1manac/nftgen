@@ -3,8 +3,8 @@
   "number": 1,
   "slug": "kurogane-rai",
   "name": "Kurogane Rai",
-  "title": "The GateKeeper",
-  "token_name": "NaaNime #001 — Kurogane Rai",
+  "title": "The Fool",
+  "token_name": "The Fool",
   "lore": "Kurogane Rai grew up above his father's clock shop in a foggy harbour town, until the winter he turned seventeen and came home to a silent house: every clock stopped, his family gone. He never learned whether they left him — or whether his power wrote them out of the story. The five points of the black stars in his eyes are gates: Past, Present, Future, Fiction and Fact. He can stop and rewind time, and declare anything fiction or non-fiction — but every rewrite costs him a memory. Now the NaaNime timeline is opening, every story that enters passes through his gates, and the one they call The Fool still doesn't know who he is meant to be.",
   "abilities": [
     {
@@ -69,8 +69,8 @@
     }
   },
   "metadata_template": {
-    "name": "NaaNime #001 — Kurogane Rai",
-    "description": "Kurogane Rai — The GateKeeper, also called The Fool.\n\n{{lore}}\n\nTap the artwork: Sapphire Gate (time). Double-tap: Violet Ascension (fiction / non-fiction). Tap again to power down.\n\nCharacter #001 of 100 — the Origin: the first NaaNime character ever created. Mythic · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by {{creator_wallet}}.",
+    "name": "The Fool",
+    "description": "The Fool — Kurogane Rai, also called The GateKeeper.\n\n{{lore}}\n\nTap the artwork: Sapphire Gate (time). Double-tap: Violet Ascension (fiction / non-fiction). Tap again to power down.\n\nCharacter #001 of 100 — the Origin: the first NaaNime character ever created. Mythic · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by {{creator_wallet}}.",
     "image": "{{gif_uri}}",
     "animation_url": "{{html_uri}}",
     "external_url": "{{external_url}}",
@@ -86,11 +86,11 @@
       },
       {
         "trait_type": "Title",
-        "value": "The GateKeeper"
+        "value": "The Fool"
       },
       {
         "trait_type": "Alias",
-        "value": "The Fool"
+        "value": "The GateKeeper"
       },
       {
         "display_type": "number",
@@ -263,7 +263,7 @@
     3
   ],
   "aliases": [
-    "The GateKeeper",
-    "The Fool"
+    "The Fool",
+    "The GateKeeper"
   ]
 }

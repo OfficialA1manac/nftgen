@@ -1,8 +1,9 @@
 {
-  "name": "NaaNime #002 — Amane Sora (1/3)",
-  "description": "Amane Sora — The Wonderer.\n\nAmane Sora woke on the floor of an empty clock shop the night the Kurogane family vanished, holding a torn page and no memory of anything before. She is the girl from an unfinished children's book — the girl who could fall upward — made real by Rai's first uncontrolled rewrite, though she doesn't know it. She bends gravity, lifting stones to orbit her on rings of gold light, and folds space to teleport anywhere she can see — the only one who can slip between stories without passing through the GateKeeper's gates. Every jump leaves an echo. She is searching for the Author whose handwriting is on her page.\n\nTap the artwork: Gravity Field (stones rise and orbit her). Double-tap: Fold (she teleports across the screen three times). Tap again to power down.\n\nCharacter #002 of 100. Legendary · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by 0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1.",
-  "image": "http://127.0.0.1:8080/media/002-amane-sora.gif",
-  "animation_url": "http://127.0.0.1:8080/media/002-amane-sora.html",
+  "name": "The Wonderer (1/3)",
+  "description": "The Wonderer — Amane Sora.\n\nAmane Sora woke on the floor of an empty clock shop the night the Kurogane family vanished, holding a torn page and no memory of anything before. She is the girl from an unfinished children's book — the girl who could fall upward — made real by Rai's first uncontrolled rewrite, though she doesn't know it. She bends gravity, lifting stones to orbit her on rings of gold light, and folds space to teleport anywhere she can see — the only one who can slip between stories without passing through the GateKeeper's gates. Every jump leaves an echo. She is searching for the Author whose handwriting is on her page.\n\nTap the artwork: Gravity Field (stones rise and orbit her). Double-tap: Fold (she teleports across the screen three times). Tap again to power down.\n\nCharacter #002 of 100. Legendary · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by 0x78993B71051de91C2D2595BC3475F07748927dc0.",
+  "image": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.gif",
+  "animation_url": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.html",
+  "external_url": "https://officiala1manac.github.io/nftgen/characters/002-amane-sora.html",
   "background_color": "060507",
   "attributes": [
     {
@@ -97,7 +98,7 @@
     },
     {
       "trait_type": "Creator",
-      "value": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1"
+      "value": "0x78993B71051de91C2D2595BC3475F07748927dc0"
     },
     {
       "display_type": "number",
@@ -143,8 +144,8 @@
     }
   ],
   "properties": {
-    "creator": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
-    "founder": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
+    "creator": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+    "founder": "0x78993B71051de91C2D2595BC3475F07748927dc0",
     "collection": "NaaNime",
     "character_number": 2,
     "total_characters": 100,
@@ -183,27 +184,27 @@
     "lore": "collections/naanime/characters/002-amane-sora.lore.md",
     "files": [
       {
-        "uri": "http://127.0.0.1:8080/media/002-amane-sora.html",
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.html",
         "type": "text/html"
       },
       {
-        "uri": "http://127.0.0.1:8080/media/002-amane-sora.mp4",
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.mp4",
         "type": "video/mp4"
       },
       {
-        "uri": "http://127.0.0.1:8080/media/002-amane-sora.gif",
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.gif",
         "type": "image/gif"
       },
       {
-        "uri": "http://127.0.0.1:8080/media/002-amane-sora.png",
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora.png",
         "type": "image/png"
       },
       {
-        "uri": "http://127.0.0.1:8080/media/002-amane-sora-1080.mp4",
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora-1080.mp4",
         "type": "video/mp4"
       },
       {
-        "uri": "http://127.0.0.1:8080/media/002-amane-sora-4096.png",
+        "uri": "https://officiala1manac.github.io/nftgen/media/002-amane-sora-4096.png",
         "type": "image/png"
       }
     ],

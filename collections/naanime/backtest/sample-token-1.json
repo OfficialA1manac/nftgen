@@ -1,8 +1,9 @@
 {
-  "name": "NaaNime #001 — Kurogane Rai (1/3)",
-  "description": "Kurogane Rai — The GateKeeper, also called The Fool.\n\nKurogane Rai grew up above his father's clock shop in a foggy harbour town, until the winter he turned seventeen and came home to a silent house: every clock stopped, his family gone. He never learned whether they left him — or whether his power wrote them out of the story. The five points of the black stars in his eyes are gates: Past, Present, Future, Fiction and Fact. He can stop and rewind time, and declare anything fiction or non-fiction — but every rewrite costs him a memory. Now the NaaNime timeline is opening, every story that enters passes through his gates, and the one they call The Fool still doesn't know who he is meant to be.\n\nTap the artwork: Sapphire Gate (time). Double-tap: Violet Ascension (fiction / non-fiction). Tap again to power down.\n\nCharacter #001 of 100 — the Origin: the first NaaNime character ever created. Mythic · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by 0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1.",
-  "image": "http://127.0.0.1:8080/media/001-kurogane-rai.gif",
-  "animation_url": "http://127.0.0.1:8080/media/001-kurogane-rai.html",
+  "name": "The Fool (1/3)",
+  "description": "The Fool — Kurogane Rai, also called The GateKeeper.\n\nKurogane Rai grew up above his father's clock shop in a foggy harbour town, until the winter he turned seventeen and came home to a silent house: every clock stopped, his family gone. He never learned whether they left him — or whether his power wrote them out of the story. The five points of the black stars in his eyes are gates: Past, Present, Future, Fiction and Fact. He can stop and rewind time, and declare anything fiction or non-fiction — but every rewrite costs him a memory. Now the NaaNime timeline is opening, every story that enters passes through his gates, and the one they call The Fool still doesn't know who he is meant to be.\n\nTap the artwork: Sapphire Gate (time). Double-tap: Violet Ascension (fiction / non-fiction). Tap again to power down.\n\nCharacter #001 of 100 — the Origin: the first NaaNime character ever created. Mythic · 3 editions.\n\nNaaNime is a collection of 100 animated characters with different powers, drawn from different stories and brought together in one shared timeline. Holders will build their own decision-based anime story from NaaNime characters and their abilities — the outcome depends on the choices you make, and each new owner continues the character's story from the last. The story platform is in development.\n\nCreated and founded by 0x78993B71051de91C2D2595BC3475F07748927dc0.",
+  "image": "https://officiala1manac.github.io/nftgen/media/001-kurogane-rai.gif",
+  "animation_url": "https://officiala1manac.github.io/nftgen/media/001-kurogane-rai.html",
+  "external_url": "https://officiala1manac.github.io/nftgen/characters/001-kurogane-rai.html",
   "background_color": "060507",
   "attributes": [
     {
@@ -15,11 +16,11 @@
     },
     {
       "trait_type": "Title",
-      "value": "The GateKeeper"
+      "value": "The Fool"
     },
     {
       "trait_type": "Alias",
-      "value": "The Fool"
+      "value": "The GateKeeper"
     },
     {
       "display_type": "number",
@@ -113,7 +114,7 @@
     },
     {
       "trait_type": "Creator",
-      "value": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1"
+      "value": "0x78993B71051de91C2D2595BC3475F07748927dc0"
     },
     {
       "display_type": "number",
@@ -159,8 +160,8 @@
     }
   ],
   "properties": {
-    "creator": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
-    "founder": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
+    "creator": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+    "founder": "0x78993B71051de91C2D2595BC3475F07748927dc0",
     "collection": "NaaNime",
     "character_number": 1,
     "total_characters": 100,
@@ -199,27 +200,27 @@
     "lore": "collections/naanime/characters/001-kurogane-rai.lore.md",
     "files": [
       {
-        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai.html",
+        "uri": "https://officiala1manac.github.io/nftgen/media/001-kurogane-rai.html",
         "type": "text/html"
       },
       {
-        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai.mp4",
+        "uri": "https://officiala1manac.github.io/nftgen/media/001-kurogane-rai.mp4",
         "type": "video/mp4"
       },
       {
-        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai.gif",
+        "uri": "https://officiala1manac.github.io/nftgen/media/001-kurogane-rai.gif",
         "type": "image/gif"
       },
       {
-        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai.png",
+        "uri": "https://officiala1manac.github.io/nftgen/media/001-kurogane-rai.png",
         "type": "image/png"
       },
       {
-        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai-1080.mp4",
+        "uri": "https://officiala1manac.github.io/nftgen/media/001-kurogane-rai-1080.mp4",
         "type": "video/mp4"
       },
       {
-        "uri": "http://127.0.0.1:8080/media/001-kurogane-rai-4096.png",
+        "uri": "https://officiala1manac.github.io/nftgen/media/001-kurogane-rai-4096.png",
         "type": "image/png"
       }
     ],

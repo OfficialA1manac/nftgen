@@ -1,6 +1,6 @@
-# NaaNime #001 — Kurogane Rai
+# The Fool — NaaNime #001
 
-**"The GateKeeper"** · also called **"The Fool"**
+**Kurogane Rai** · also called **"The GateKeeper"**
 Mythic · Origin (the first NaaNime character ever created) · 3 editions
 
 ---
@@ -10,7 +10,7 @@ Mythic · Origin (the first NaaNime character ever created) · 3 editions
 | | |
 |---|---|
 | Name | Kurogane Rai (黒鉄 雷) |
-| Nicknames | The GateKeeper · The Fool |
+| Nicknames | The Fool (token title) · The GateKeeper |
 | Age | 21 (story start) |
 | Origin | Minamisato, a small harbour town |
 | Powers | Fiction / Non-Fiction (rewriting what is real) · Time Control |

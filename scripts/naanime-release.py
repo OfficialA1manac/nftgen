@@ -28,6 +28,8 @@ C = rel['collection']; PER = C['editionsPerCharacter']
 os.makedirs(os.path.join(a.out, 'metadata'), exist_ok=True)
 if a.copy_media:
     os.makedirs(os.path.join(a.out, 'media'), exist_ok=True)
+    if os.path.exists(os.path.join(a.media, 'banner.png')):
+        shutil.copy2(os.path.join(a.media, 'banner.png'), os.path.join(a.out, 'media', 'banner.png'))
 
 def fill(v, ctx):
     if isinstance(v, str):
@@ -57,7 +59,8 @@ for r in rel['releases']:
         tid = (r['number'] - 1) * PER + e
         ctx = {
             'lore': ch['lore'], 'creator_wallet': a.creator, 'release': f"#{r['number']:03d}",
-            'rarity': r['rarity'], 'edition': e, 'editions': PER, 'external_url': a.external_url,
+            'rarity': r['rarity'], 'edition': e, 'editions': PER,
+            'external_url': (a.external_url.rstrip('/') + f'/characters/{stem}.html') if a.external_url else '',
             'html_uri': base + files['html'], 'mp4_uri': base + files['mp4'], 'gif_uri': base + files['gif'], 'png_uri': base + files['png'],
             'abilities': ch['abilities'], 'files': file_list,
         }
@@ -93,7 +96,7 @@ coll = {
     'max_supply': C['maxSupply'],
 }
 if a.external_url:
-    coll['external_link'] = a.external_url
+    coll['external_link'] = a.external_url.rstrip('/') + '/'
 coll = {k: v for k, v in coll.items() if v is not None}
 json.dump(coll, open(os.path.join(a.out, 'collection.json'), 'w'), indent=2, ensure_ascii=False)
 print(f"{a.out}: tokens {made[0]}-{made[-1]} + collection.json")

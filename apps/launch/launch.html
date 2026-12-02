@@ -143,7 +143,8 @@ async function connect(p) {
     provider = new ethers.BrowserProvider(p, 'any');
     signer = await provider.getSigner(); me = await signer.getAddress();
     p.on?.('accountsChanged', () => location.reload()); p.on?.('chainChanged', () => refresh());
-    $('who').textContent = me; $('fRecv').value = me; $('connect').textContent = 'Connected';
+    $('who').textContent = me + (C.founder && me.toLowerCase() !== C.founder.toLowerCase() ? ' ⚠ not the founder wallet ' + C.founder : (C.founder ? ' ✓ founder' : ''));
+    $('fRecv').value = me; $('connect').textContent = 'Connected';
     log('Connected ' + me);
     await refresh();
   } catch (e) { err(e); }
@@ -178,6 +179,7 @@ async function getContract() {
 $('deploy').onclick = async () => {
   try {
     if (!(await onRightChain())) return alert(`Switch your wallet to ${net().name} first`);
+    if (C.founder && me.toLowerCase() !== C.founder.toLowerCase()) return alert(`Connect the founder wallet ${C.founder} to deploy — the deployer becomes owner, creator and royalty receiver.`);
     const roy = Math.round(parseFloat($('fRoy').value || '0') * 100);
     if (roy > 1000) return alert('Royalty is capped at 10%');
     const base = $('fBase').value.trim(), curi = $('fCURI').value.trim();
@@ -202,7 +204,7 @@ function renderReleases(state) {
     const minted = state ? Math.max(0, Math.min(PER, state.supply - first + 1)) : 0;
     const ready = state && state.supply === first - 1 && state.isOwner;
     const div = document.createElement('div'); div.className = 'rel';
-    div.innerHTML = `<div><b>#${String(r.number).padStart(3, '0')} ${r.name}</b> <span class="pill ${r.rarity === 'Mythic' ? 'warn' : ''}">${r.rarity}${r.origin ? ' · Origin' : ''}</span><br>
+    div.innerHTML = `<div><b>#${String(r.number).padStart(3, '0')} ${r.title}</b> (${r.name}) <span class="pill ${r.rarity === 'Mythic' ? 'warn' : ''}">${r.rarity}${r.origin ? ' · Origin' : ''}</span><br>
       <small>tokens ${first}–${last} · ${minted}/${PER} minted to the founder wallet</small></div>`;
     const b = document.createElement('button');
     b.textContent = minted === PER ? 'Released' : `Release #${String(r.number).padStart(3, '0')} (mint ${PER})`;
@@ -217,7 +219,7 @@ async function release(r, first) {
     if (!(await onRightChain())) return alert(`Switch your wallet to ${net().name} first`);
     const supply = Number(await contract.totalSupply());
     if (supply !== first - 1) return alert(`Release order: the contract has ${supply} tokens; #${r.number} must start at token ${first}.`);
-    log(`Releasing #${r.number} ${r.name}: minting ${PER} editions to ${me}`);
+    log(`Releasing #${r.number} ${r.title} (${r.name}): minting ${PER} editions to ${me}`);
     const tx = await contract.airdrop(me, PER);
     log('tx ' + tx.hash); await tx.wait(); log(`#${r.number} released — tokens ${first}–${first + PER - 1}`);
     await refresh();

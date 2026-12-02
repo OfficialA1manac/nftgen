@@ -5,17 +5,21 @@
     "maxSupply": 300,
     "editionsPerCharacter": 3,
     "totalCharacters": 100,
-    "royaltyBps": 500,
-    "baseURI": "",
+    "royaltyBps": 700,
+    "baseURI": "https://officiala1manac.github.io/nftgen/metadata/",
     "uriSuffix": ".json",
-    "contractURI": ""
+    "contractURI": "https://officiala1manac.github.io/nftgen/collection.json",
+    "founder": "0x78993B71051de91C2D2595BC3475F07748927dc0",
+    "hosting": "GitHub Pages (gh-pages branch of OfficialA1manac/nftgen)",
+    "mediaBase": "https://officiala1manac.github.io/nftgen/media/",
+    "externalURL": "https://officiala1manac.github.io/nftgen/"
   },
   "releases": [
     {
       "number": 1,
       "slug": "kurogane-rai",
       "name": "Kurogane Rai",
-      "title": "The GateKeeper",
+      "title": "The Fool",
       "rarity": "Mythic",
       "origin": true
     },
