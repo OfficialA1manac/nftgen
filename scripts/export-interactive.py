@@ -33,6 +33,7 @@ ap.add_argument('--hair-bottom', type=float, default=130)
 ap.add_argument('--matte', default=None)
 ap.add_argument('--coord-height', type=float, default=None)
 ap.add_argument('--tex-scale', type=float, default=2.0, help='art texture px per reference px')
+ap.add_argument('--full-body', action='store_true', help='keep head and feet in frame during the power-up punch-in')
 ap.add_argument('--idle', type=float, default=0.2, help='resting power level (light glow)')
 ap.add_argument('--loop', type=float, default=4.0, help='seconds per wind/noise cycle')
 ap.add_argument('--title', default='NaaNime')
@@ -92,7 +93,7 @@ noise_uri = b64(Image.fromarray((nz * 255 + 0.5).astype(np.uint8), 'L'), 'PNG', 
 def hsv(h, s, v): return [round(c, 4) for c in colorsys.hsv_to_rgb((h % 360) / 360, s, v)]
 b0, b1 = map(float, a.coat_band.split(','))
 cfg = {
-    'title': a.title, 'idle': a.idle, 'hue': a.hue, 'hue2': a.hue2, 'double': a.double, 'tpHue': a.tp_hue, 'aura': a.aura, 'eyeGlow': a.eye_glow, 'irisR': a.iris_r, 'frameScale': a.frame_scale, 'frameTop': a.frame_top, 'loop': a.loop, 'hint': not a.no_hint,
+    'title': a.title, 'idle': a.idle, 'hue': a.hue, 'hue2': a.hue2, 'double': a.double, 'tpHue': a.tp_hue, 'aura': a.aura, 'eyeGlow': a.eye_glow, 'irisR': a.iris_r, 'frameScale': a.frame_scale, 'fullBody': a.full_body, 'frameTop': a.frame_top, 'loop': a.loop, 'hint': not a.no_hint,
     'W0': W / k, 'H0': H / k, 'PX': PX / k, 'PT': PT / k, 'padW': Wp / k, 'padH': Hp / k,
     'coat': [b0, b1, a.coat_top, a.hair_bottom],
     'eyes': [[float(v) for v in e.split(',')] for e in a.eyes],

@@ -32,3 +32,4 @@
 - Two-pass upscale (x4 -> half -> x4) + ink-lines.py gives the cleanest result for small generated sources; check a before/after crop at the same spot.
 
 - Never store a collection's NFT data or published site inside the generator repo. Tools take an explicit --collection path and refuse to write into their own tree; the collection has its own repo and Pages site.
+- Full-body rule: every NaaNime character is shown head to feet in every state. Export with --full-body (caps the power-up punch-in and keeps head and feet in frame); never --frame-scale > 1 for collection media.
