@@ -8,7 +8,8 @@ import { join, normalize, extname, resolve } from 'node:path';
 const root = resolve(process.argv[2] || '.');
 const port = +(process.argv[3] || 8080);
 const MIME = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.gif': 'image/gif', '.png': 'image/png',
-  '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+  '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.js': 'text/javascript', '.svg': 'image/svg+xml',
+  '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.md': 'text/markdown; charset=utf-8' };
 
 createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
